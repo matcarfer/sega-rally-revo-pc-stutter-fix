@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference implementation of the SEGA Rally Revo stutter fix ("framelock").
+"""Reference implementation of the SEGA Rally Revo stutter fix ("lockstep", since 1.3).
 
 The Rust patcher (patcher/) implements exactly the same algorithm; this script is the readable
 reference and the tool to support new executables.
@@ -12,9 +12,9 @@ reference and the tool to support new executables.
 
 How it works (see TECHNICAL.md): nothing is hard-coded per build. Byte signatures locate the
 game's clock thread and the state machine; every address the code cave needs is read out of those
-signatures; the cave (tools/framelock.s) is assembled from a template with those addresses; the
-cave goes in the zero padding at the end of .text and its 12 bytes of state in the padding at the
-end of .data. Known builds are listed by SHA-256 together with the SHA-256 the result must have,
+signatures and the import table; the two caves (tools/lockstep.s) are assembled from templates
+with those addresses; they go in the zero padding at the end of .text and their 24 bytes of state
+in the padding at the end of .data. Known builds are listed by SHA-256 together with the SHA-256 the result must have,
 so a known exe is only reported as patched when the output is bit-identical to the tested one.
 """
 import hashlib, os, re, shutil, struct, sys
@@ -26,12 +26,12 @@ KNOWN = {
     # sha256 of original file: (description, sha256 after fix only, sha256 after fix + no intro)
     'ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7':
         ('SEGA Rally.exe v4.060 (SSE2 build, third-party no-CD exe)',
-         '46c9417dccc312c4663f8fc21e26d5476ff3d8aed5adf27f77696320f07e1f2a',
-         'b97fe3a6e3545a0b0338263e1f5fd8c046426c0e0fad12317808e7000b482bd4'),
+         '5cfcfaf74a8e9c81d1094805d19d86899b450165874f546c3c6c735125cd8225',
+         '56c6f379fb21940c8bef881adb7a1b3c58b55d4c63aa641be49c783bcd5351fd'),
     '22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e':
         ('SEGA Rally_SSE1.exe v4.060 (SSE1 build, third-party no-CD exe)',
-         '576ff4a19ece761f73e5b4f016716fbf7ff8f2f2ccedbddae0b2f448604954c1',
-         '458d5a67ba1d0f38796772939eedcf3ee62e563a556b6992144fe4e6f5328653'),
+         '24849dffcb18fc117536464dbf12dc08ddfe61edbb50f112e6f84ec8d591107a',
+         '5cee4bf52286bf6ddf7a1fc0003f31a6d9e28164dff5f609a81c8d1b4ee70eab'),
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -55,17 +55,25 @@ SIG_INTRO = ('6A 00 68 F4 01 00 00 6A 00 56 E8 ?? ?? ?? ?? 6A 00 68 F4 01 00 00 
 INTRO_PATCH = bytes.fromhex('eb2e')        # jmp +0x2E -> "mov eax, 4" (next state)
 HOOK_ORIG = bytes.fromhex('3bfb774b720a')   # cmp edi,ebx ; ja ; jb   (6 bytes replaced)
 BACK_OFFSET = 0x4F                           # hook -> "mov ecx,[esp+18h]; add ecx,16000"
+RHOOK_OFFSET = 41                            # state machine signature -> "push STATE; call edx"
+RENDER_OFF = 0x100                           # render cave = CAVE + 0x100
 
-# Cave template = tools/framelock.s assembled with every symbol = 0 (187 bytes); FIXUPS lists where each
-# 32-bit field goes. QPCUPD and BACK are rel32 (call/jmp), everything else is absolute.
-CAVE_TEMPLATE = bytes.fromhex(
-    '833d00000000007512c70500000000010000006a01ff1500000000e800000000a1000000002b05000000003d3075'
-    '000073513d7017000072368b0d0000000085c97410a10000000029c83d401f00007332eb26a1000000003b050000'
-    '00007419a10000000083c801a300000000eb0aa100000000a3000000006a01ff1500000000eb98c7050000000000'
-    '000000a100000000a300000000a100000000a30000000089c5a100000000894424248b4c2418894c241089dfe900'
+# Cave templates = tools/lockstep.s assembled by tools/mkcave.py (which also checks that the values
+# below are current: py tools/mkcave.py --check). FIXUPS list where each 32-bit field goes; QPCUPD,
+# BACK and RBACK are rel32 (call/jmp), everything else is absolute.
+CLOCK_TEMPLATE = bytes.fromhex(
+    'a1000000003b05000000007416a3000000008b0d0000000085c9740751ff15000000008b0d0000000085c974196a1e'
+    '51ff150000000085c0752da100000000a300000000eb21e800000000a1000000002b05000000003d803e0000730a6a'
+    '01ff1500000000ebdfe800000000a100000000a30000000089c5a100000000894424248b4c2418894c241089dfe900'
     '000000')
-FIXUPS = {'QPCUPD': [28], 'CLK': [33, 68, 97, 152], 'CLKHI': [164], 'FRAMES': [84, 112, 142], 'SLEEP': [125], 'LASTF': [90, 117, 147], 'LASTT': [39, 157], 'EDGE': [59, 105, 133], 'INIT': [2, 11], 'TBP': [23], 'BACK': [183]}
-REL = ('QPCUPD', 'BACK')
+CLOCK_FIXUPS = {'CLK': [76, 109], 'CLKHI': [121], 'SLEEP': [97], 'SETEV': [31], 'WAITSO': [50], 'REQ': [37], 'DONE': [20], 'REQSEQ': [59], 'DONESEQ': [7, 14], 'TAKEN': [1, 64], 'LASTT': [82, 114], 'QPCUPD': [71, 104], 'BACK': [140]}
+RENDER_TEMPLATE = bytes.fromhex(
+    '60a10000000085c0752a6a006a006a006a00ff1500000000a3000000006a006a006a006a00ff1500000000a3000000'
+    '0085c07430ff050000000050ff15000000006a03a1000000003b050000000074136a14ff3500000000ff1500000000'
+    'ff0c2475e058616800000000ffd2e900000000')
+RENDER_FIXUPS = {'STATE': [102], 'CREATEEV': [20, 39], 'SETEV': [61], 'WAITSO': [90], 'REQ': [2, 44], 'DONE': [25, 84], 'REQSEQ': [54, 74], 'DONESEQ': [68], 'RBACK': [109]}
+REL = ('QPCUPD', 'BACK', 'RBACK')
+CAVE_SIZE = RENDER_OFF + len(RENDER_TEMPLATE)
 
 
 class NotCompatible(Exception):
@@ -160,27 +168,31 @@ def analyze(data, cave=None):
         raise NotCompatible('clock signature outside .text')
     if c['clk_hi'] != c['clk'] + 4:
         raise NotCompatible('clock high dword is not clock+4')
-    _, s = find_unique(data, SIG_STATE, 'state machine')
+    soff, s = find_unique(data, SIG_STATE, 'state machine')
     if not (s['st_next'] == s['st'] + 4 and s['st2'] == s['st'] == s['st3'] and s['frames'] == s['st'] + 8
             and s['st_next2'] == s['st_next'] and s['frames2'] == s['frames3'] == s['frames'] and s['table2'] == s['table']):
         raise NotCompatible('state machine layout differs')
     call_next = hook + 0x18 + 5
     a = dict(HOOK=hook, BACK=hook + BACK_OFFSET, SLEEP=c['sleep_iat'], QPCUPD=(call_next + c['qpc_rel']) & 0xFFFFFFFF,
-             CLK=c['clk'], CLKHI=c['clk_hi'], VCLK=c['vclk'], FRAMES=s['frames'], STATE=s['st'])
+             CLK=c['clk'], CLKHI=c['clk_hi'], VCLK=c['vclk'], FRAMES=s['frames'], STATE=s['st'],
+             RHOOK=f2va(soff + RHOOK_OFFSET), RBACK=f2va(soff + RHOOK_OFFSET + 7))
 
     # Cave: start of the zero padding after .text's VirtualSize, 256-byte aligned.
     if cave is None:
         cave = (text['va'] + text['vsize'] + 0xFF) & ~0xFF
-    end = cave + len(CAVE_TEMPLATE)
+    end = cave + CAVE_SIZE
     if end > text['va'] + text['rawsize'] or any(data[va2f(cave):va2f(end)]):
         raise NotCompatible('no free padding at the end of .text for the code cave')
-    # Cave state (16 bytes): end of the last page of .data, which the loader maps zero-filled.
+    # Cave state (24 bytes): end of the last page of .data, which the loader maps zero-filled.
     page_end = (dat['va'] + dat['vsize'] + 0xFFF) & ~0xFFF
     vars_ = page_end - 0xF0
     if vars_ < dat['va'] + dat['vsize']:
         raise NotCompatible('no free space at the end of .data')
-    a.update(CAVE=cave, LASTF=vars_, LASTT=vars_ + 4, EDGE=vars_ + 8, INIT=vars_ + 12,
-             TBP=find_import(data, 'winmm.dll', 'timeBeginPeriod'))
+    a.update(CAVE=cave, REQ=vars_, DONE=vars_ + 4, REQSEQ=vars_ + 8, DONESEQ=vars_ + 12,
+             TAKEN=vars_ + 16, LASTT=vars_ + 20,
+             CREATEEV=find_import(data, 'kernel32.dll', 'CreateEventA'),
+             SETEV=find_import(data, 'kernel32.dll', 'SetEvent'),
+             WAITSO=find_import(data, 'kernel32.dll', 'WaitForSingleObject'))
 
     # Sanity: the instruction at BACK must be the "next tick" code, Sleep must be imported.
     if data[va2f(a['BACK']):va2f(a['BACK']) + 10] != bytes.fromhex('8b4c241881c1803e0000'):
@@ -188,17 +200,28 @@ def analyze(data, cave=None):
     return a, text
 
 
-def build_cave(a):
-    cave = bytearray(CAVE_TEMPLATE)
-    for sym, offs in FIXUPS.items():
+def _fill(template, fixups, a, base):
+    out = bytearray(template)
+    for sym, offs in fixups.items():
         for o in offs:
-            v = (a[sym] - (a['CAVE'] + o + 4)) if sym in REL else a[sym]
-            struct.pack_into('<I', cave, o, v & 0xFFFFFFFF)
-    return bytes(cave)
+            v = (a[sym] - (base + o + 4)) if sym in REL else a[sym]
+            struct.pack_into('<I', out, o, v & 0xFFFFFFFF)
+    return bytes(out)
+
+
+def build_cave(a):
+    """CAVE_SIZE bytes: clock cave, zero padding, render cave at CAVE + RENDER_OFF."""
+    clock = _fill(CLOCK_TEMPLATE, CLOCK_FIXUPS, a, a['CAVE'])
+    render = _fill(RENDER_TEMPLATE, RENDER_FIXUPS, a, a['CAVE'] + RENDER_OFF)
+    return clock + bytes(RENDER_OFF - len(clock)) + render
 
 
 def hook_bytes(a):
     return b'\xe9' + struct.pack('<i', a['CAVE'] - (a['HOOK'] + 5)) + b'\x90'
+
+
+def rhook_bytes(a):
+    return b'\xe9' + struct.pack('<i', a['CAVE'] + RENDER_OFF - (a['RHOOK'] + 5)) + b'\x90\x90'
 
 
 def apply(data, a, text):
@@ -207,6 +230,7 @@ def apply(data, a, text):
     cave = build_cave(a)
     out[va2f(a['CAVE']):va2f(a['CAVE']) + len(cave)] = cave
     out[va2f(a['HOOK']):va2f(a['HOOK']) + 6] = hook_bytes(a)
+    out[va2f(a['RHOOK']):va2f(a['RHOOK']) + 7] = rhook_bytes(a)
     need = a['CAVE'] + len(cave) - text['va']           # make the loader map the cave
     if text['vsize'] < need:
         struct.pack_into('<I', out, text['header'] + 8, min(text['rawsize'], (need + 0xFF) & ~0xFF))
@@ -239,16 +263,24 @@ def is_patched(data):
     o = hits[0].start()
     cave = text['va'] + o - text['raw'] + 5 + struct.unpack_from('<i', data, o + 1)[0]
     co = cave - text['va'] + text['raw']
-    if not 0 <= co <= len(data) - len(CAVE_TEMPLATE):
+    if not 0 <= co <= len(data) - CAVE_SIZE:
         return False
     restored = bytearray(data)
     restored[o:o + 6] = HOOK_ORIG
-    restored[co:co + len(CAVE_TEMPLATE)] = bytes(len(CAVE_TEMPLATE))
+    restored[co:co + CAVE_SIZE] = bytes(CAVE_SIZE)
+    # render hook: "push STATE; call edx" was replaced by "jmp RENDER; nop; nop"
+    rx, names = compile_sig(SIG_STATE.replace('68 {st3} FF D2', 'E9 ?? ?? ?? ?? 90 90'))
+    rh = list(rx.finditer(data))
+    if len(rh) != 1:
+        return False
+    st = struct.unpack('<I', rh[0].group(names.index('st') + 1))[0]
+    ro = rh[0].start() + RHOOK_OFFSET
+    restored[ro:ro + 7] = b'\x68' + struct.pack('<I', st) + b'\xff\xd2'
     try:
         a, _ = analyze(bytes(restored), cave=cave)
     except NotCompatible:
         return False
-    return data[co:co + len(CAVE_TEMPLATE)] == build_cave(a)
+    return data[co:co + CAVE_SIZE] == build_cave(a) and data[ro:ro + 7] == rhook_bytes(a)
 
 
 def sha256(b):

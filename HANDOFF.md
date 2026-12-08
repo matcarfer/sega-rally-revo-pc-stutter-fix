@@ -1,115 +1,61 @@
-# Handoff: continuing on Windows (native Direct3D 9)
+# Handoff
 
-This file is the starting point for whoever continues the work, person or AI (e.g. Claude Code
-on the Windows PC). Read [TECHNICAL.md](TECHNICAL.md) first for how the game's timing works.
-Labels: **[MEASURED]** came from captures, **[READ]** from the disassembly, **[HYPOTHESIS]** is
-unconfirmed.
+This file is the starting point for whoever continues the work, person or AI. Read
+[TECHNICAL.md](TECHNICAL.md) first for how the game's timing works. Labels: **[MEASURED]** came
+from captures, **[READ]** from the disassembly, **[HYPOTHESIS]** is unconfirmed.
 
-## Where we are (2026-12-08)
+## Where we are (2026-12-08, 1.3.0)
+
+The native Direct3D 9 problem is solved by the **lockstep** patch (TECHNICAL.md §4): the render
+thread requests one tick and waits for it before the state function runs.
 
 | Setup | Result |
 |---|---|
-| Linux / Wine + DXVK, v1.0 and v1.1 patch | 99.6–99.9 % one-step frames, smooth by eye **[MEASURED]** |
-| Windows + DXVK (`d3d9.dll` from DXVK in the game folder), patched | "works perfect, 100 %" **[user report]** |
-| Windows, native D3D9 (no DXVK), patched | still stutters, but differently from the unpatched game **[user report]** |
+| Linux / Wine + DXVK, 1.0–1.2 | 99.6–99.9 % one-step frames **[MEASURED]** |
+| Windows + DXVK, 1.2 | smooth **[user report]** |
+| Windows native D3D9, 1.2 | 91.4 % one-step frames, 8.6 % with 0 steps, 54.8 steps/s **[MEASURED, srprobe.py]** |
+| Windows native D3D9, **1.3 lockstep**, SSE2 | **100 %** (3612/3613), 60.0 steps/s **[MEASURED, srprobe.py]** |
+| Windows native D3D9, 1.3 lockstep, SSE1 | every tick requested, ticks = frames **[MEASURED]** |
+| Linux / Wine + DXVK, 1.3 | not measured yet (should be the same by construction) |
+| Windows + DXVK, 1.3 | not measured yet |
 
-**To confirm first:** which patcher version was used in the native D3D9 test. v1.0.x had no
-`timeBeginPeriod(1)`; v1.1.0+ has it (hypothesis H1 below). `py tools\srwin.py status` shows
-`INIT=1` when the v1.1 cave has run.
+Why 1.2 failed natively (H2/H3 of the old handoff, now **[MEASURED]**): the frame counter
+changes when the CPU finishes a frame, and with the driver's render-ahead queue that is not a
+stable point, so a tick placed "8 ms after the edge" landed on either side of the read. Note that
+`srwin.py` attached at high priority with `timeBeginPeriod(1)` hid most of it (99.9 % in that
+capture): measure with `srprobe.py`, without the sampler.
 
-Interim workaround for players: the patch + DXVK on Windows.
+## Open points
 
-## Hypotheses for native D3D9
-
-The patch ticks the simulation once per rendered frame, **8 ms after it sees the frame counter
-`[0x7E4188]` change**, polling with `Sleep(1)`. This assumes that the counter change happens at
-a stable point of the display cycle, and that the render thread reads the simulation state at a
-stable point too. DXVK paces presentation tightly, so both assumptions hold. Native D3D9 may
-break them.
-
-- **H1, timer resolution.** Without `timeBeginPeriod(1)`, `Sleep(1)` lasts up to 15.6 ms on Windows,
-  so the tick lands at random phases. Wine always behaves as if it were 1 ms. Fixed in v1.1
-  **[HYPOTHESIS, untested on Windows]**.
-- **H2, render-ahead queue.** With native D3D9 and VSync, the driver lets the CPU queue up to 3
-  frames. `Present` returns early until the queue is full, so the frame counter changes when the
-  CPU finishes a frame, not when that frame is displayed. The CPU-to-display offset then varies,
-  and a tick placed by time ("8 ms after the edge") can fall on either side of the moment the
-  render thread reads the state, giving 0 or 2 steps. DXVK limits frame latency, which would
-  explain why it works there **[HYPOTHESIS]**.
-  - Quick test: force "maximum pre-rendered frames = 1" in the driver (NVIDIA: Low Latency Mode =
-    On/Ultra; AMD: Anti-Lag). If that fixes it, H2 is confirmed.
-- **H3, read point.** Under native D3D9, the render thread may read the simulation state at a
-  different moment of its frame (for example, while blocked in `Present`) **[HYPOTHESIS]**.
-
-## Proposed definitive fix: lockstep (no timing guesses)
-
-Make the render thread itself trigger the tick at a fixed point of its loop, and wait for the
-tick to finish before it reads the state. Every frame then sees exactly one step, whatever the
-driver, the queue depth or the timer resolution.
-
-- Render thread **[READ]**: the main state machine step at `0x590590` (SSE2) calls the state
-  function with `call edx` at `0x5905BE`. The state function updates and renders, and EndScene and
-  Present (`0x58C300` / `0x58C3FF`) run inside it. Then it increments the frame counter at
-  `0x5905CD`. It is located by `SIG_STATE` (see `patcher/src/engine.rs`).
-- Clock thread: the same hook as now (`0x592C17`, located by `SIG_CLOCK`).
-- The exe imports everything needed **[READ]**:
-
-  | Function | SSE2 IAT | SSE1 IAT |
-  |---|---|---|
-  | `CreateEventA` | `0x68320C` | `0x686120` |
-  | `SetEvent` | `0x683214` | `0x686114` |
-  | `WaitForSingleObject` | `0x683124` | `0x686200` |
-  | `timeBeginPeriod` | `0x6832E4` | `0x6862E4` |
-
-Sketch:
-```
-render thread, hook before "call edx" (0x5905BE), only in states that run the simulation:
-    if events not created: CreateEventA x2 (auto-reset), store in the cave vars
-    SetEvent(tick_request)
-    WaitForSingleObject(tick_done, 20 ms)     ; timeout = never hang (loading, alt-tab)
-    original: call edx
-
-clock thread cave (replaces the 8 ms timing logic):
-    WaitForSingleObject(tick_request, 30 ms)  ; timeout = watchdog tick (menus, loading)
-    run one tick (jmp BACK, as now)
-    after the tick's callbacks return: SetEvent(tick_done)
-```
-
-Open points:
-- Where to signal `tick_done`: the clock thread loops back into the wait loop after the tick, so
-  it can be set at the top of the cave, on the next entry. Or the wait could move to the next
-  frame, at the cost of one frame of latency.
-- Avoiding a deadlock if the clock thread is held elsewhere: the timeouts guarantee progress.
-- This makes simulation and rendering serial (no overlap). That is fine for a 2007 game on
-  modern CPUs.
-- Measure it with `srwin.py`: steps/frame, and frame period stdev with native D3D9.
-- A second route, still 96 % speed: tick from the render thread directly (call the clock
-  thread's tick code on the render thread). It is riskier because the callbacks may assume they
-  run on the clock thread.
-- The final option, 100 % speed: real interpolation in the renderer (see TECHNICAL.md, open
-  questions).
+- Confirm by eye in a driven race on Windows (native D3D9), and run once on Linux/Wine.
+- High refresh rates: lockstep ticks on every frame, so 120 Hz runs at double speed. A variant
+  could skip the request when less than ~12 ms passed since the last tick, but CLK is only
+  refreshed by the clock thread, and back-to-back frames after a stall would then show 0 steps.
+- 100 % speed still needs real interpolation in the renderer (TECHNICAL.md, open questions).
+- First-race CPU stalls on Windows (TECHNICAL.md, open questions): not seen in these tests.
 
 ## Tools on Windows
 
-- **Measure:** [`tools/srwin.py`](tools/srwin.py) (Python 3.11+, no packages).
-  - It is written for Windows but **not yet run on Windows**, so test it first.
+- **Measure what is shown:** [`tools/srprobe.py`](tools/srprobe.py) builds a test exe with a
+  histogram of steps per frame counted right before the state function; `srprobe.py read` while
+  the game runs. Never ship a probe build.
+- **Measure:** [`tools/srwin.py`](tools/srwin.py) (Python 3.11+, no packages). Tested on Windows 11.
   - `py tools\srwin.py sample out.csv` while the attract demo runs (wait ~40 s on the title
     screen), or during a race.
   - Then `py tools\sranalyze.py out.csv --state 20 --phase`.
   - The `--phase` histogram shows when the step ran relative to the frame-counter change.
     Compare DXVK against native D3D9.
-- **Live patching:** `srwin.py write ADDR HEX` and `srwin.py dump ADDR N` (the cave vars are at
-  `0xB38F10`: LASTF, LASTT, EDGE, INIT).
+- **Live patching:** `srwin.py write ADDR HEX` and `srwin.py dump ADDR N`. `srwin.py status` shows
+  the 1.3 cave vars at `0xB38F10`: REQ, DONE, REQSEQ, DONESEQ, TAKEN, LASTT.
 - **Build the patch:**
   - [`tools/srpatch.py`](tools/srpatch.py) is the readable reference (`--analyze` prints every
     derived address) and produces byte-identical output to the Rust patcher.
-  - The cave source is [`tools/framelock.s`](tools/framelock.s) (GNU as; on Windows use WSL, or
-    rewrite it for NASM).
-  - After changing the cave, regenerate `CAVE_TEMPLATE` / `FIXUPS` in both `srpatch.py` and
-    `patcher/src/engine.rs`. The method: assemble with every symbol at a distinct dummy address
-    and diff to find the fixup offsets.
+  - The cave source is [`tools/lockstep.s`](tools/lockstep.s). `py tools/mkcave.py` assembles it
+    with keystone (`pip install keystone-engine`) and prints the templates and fixups for
+    `srpatch.py` and `patcher/src/engine.rs`; `--check` verifies `srpatch.py` is current.
   - Update the tested-cave unit test and the KNOWN result hashes.
-- **Rust patcher:** `cd patcher && cargo test && cargo build --release`.
+- **Rust patcher:** `cd patcher && cargo test && cargo build --release`. If linking fails with
+  LNK1104 in a deep folder, set `CARGO_TARGET_DIR` to a short path.
 - **Disassembly:** `tools/disasm.py START END` (`pip install pefile capstone`).
 - **x32dbg:** log-only breakpoint scripts in
   [`research/x32dbg/traces/`](research/x32dbg/traces/), with their raw logs (from the first

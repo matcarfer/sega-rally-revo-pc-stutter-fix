@@ -2,7 +2,7 @@
 
 <h1 align="center">SEGA Rally Revo PC — Stutter Fix</h1>
 
-<h2 align="center"><a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/download/v1.2.0/SegaRallyRevo-StutterFix-v1.2.0.exe">⬇ Download the patcher v1.2.0 (Windows)</a></h2>
+<h2 align="center"><a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/download/v1.3.0/SegaRallyRevo-StutterFix-v1.3.0.exe">⬇ Download the patcher v1.3.0 (Windows)</a></h2>
 
 <p align="center">
   <a href="https://cafecito.app/matcarfer">☕ Cafecito</a> · <a href="https://www.matecito.co/matcarfer">🧉 Matecito</a> · <a href="https://link.mercadopago.com.ar/matcarfer">💙 Mercado Pago</a> · <a href="https://ko-fi.com/matcarfer">☕ Ko-fi</a> · <a href="https://www.patreon.com/matcarfer">❤ Patreon</a> · <a href="https://github.com/sponsors/matcarfer">💖 GitHub Sponsors</a><br><br>
@@ -12,14 +12,14 @@ One small .exe, no install, open source (GPL-3.0). Optional: skip the intro vide
 
 ![In-race screenshot](docs/images/race.jpg)
 
-<p align="center"><a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/download/v1.2.0/SegaRallyRevo-StutterFix-v1.2.0-linux">Linux build</a> · <a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/latest">Latest release</a> · <a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases">All releases</a>
+<p align="center"><a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/download/v1.3.0/SegaRallyRevo-StutterFix-v1.3.0-linux">Linux build</a> · <a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/latest">Latest release</a> · <a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases">All releases</a>
 </p>
 
 ---
 
 ## How to use it
 
-1. Copy **`SegaRallyRevo-StutterFix-v1.2.0.exe`** (the file name carries its version) into the game folder, next to `SEGA Rally.exe`.
+1. Copy **`SegaRallyRevo-StutterFix-v1.3.0.exe`** (the file name carries its version) into the game folder, next to `SEGA Rally.exe`.
 2. Double-click it and pick an option:
    ```
    1) Install the stutter fix + skip the intro videos   (recommended)
@@ -38,7 +38,7 @@ One small .exe, no install, open source (GPL-3.0). Optional: skip the intro vide
 If you used version 1.0.x, run option 1 or 2 again to update.
 
 > On Linux (Wine / Proton / Lutris), run the `.exe` with the same Wine prefix, or use the
-> Linux build: `./SegaRallyRevo-StutterFix-v1.2.0-linux "/path/to/game folder/SEGA Rally.exe"`.
+> Linux build: `./SegaRallyRevo-StutterFix-v1.3.0-linux "/path/to/game folder/SEGA Rally.exe"`.
 
 ## Which version of the game?
 
@@ -57,13 +57,13 @@ The patcher checks every file before touching it:
 - **Unknown file** (the original retail exe, another no-CD exe, a DRM-free release, …): the patcher still analyses it.
   If it is compatible, the patcher says so and does **not** patch it unless you ask for it with
   `--experimental`. Please [open an issue](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/issues)
-  with the hash (`SegaRallyRevo-StutterFix-v1.2.0.exe --hash` prints it), so it can be tested and added.
+  with the hash (`SegaRallyRevo-StutterFix-v1.3.0.exe --hash` prints it), so it can be tested and added.
 - **Anything else:** the patcher refuses and changes nothing.
 
 | File (no-CD v4.060, **not retail**) | SHA-256 before patching | after option 1 (fix + no intro) | after option 2 (fix only) |
 |---|---|---|---|
-| `SEGA Rally.exe` (SSE2) | `ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7` | `b97fe3a6e3545a0b0338263e1f5fd8c046426c0e0fad12317808e7000b482bd4` | `46c9417dccc312c4663f8fc21e26d5476ff3d8aed5adf27f77696320f07e1f2a` |
-| `SEGA Rally_SSE1.exe` | `22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e` | `458d5a67ba1d0f38796772939eedcf3ee62e563a556b6992144fe4e6f5328653` | `576ff4a19ece761f73e5b4f016716fbf7ff8f2f2ccedbddae0b2f448604954c1` |
+| `SEGA Rally.exe` (SSE2) | `ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7` | `56c6f379fb21940c8bef881adb7a1b3c58b55d4c63aa641be49c783bcd5351fd` | `5cfcfaf74a8e9c81d1094805d19d86899b450165874f546c3c6c735125cd8225` |
+| `SEGA Rally_SSE1.exe` | `22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e` | `5cee4bf52286bf6ddf7a1fc0003f31a6d9e28164dff5f609a81c8d1b4ee70eab` | `24849dffcb18fc117536464dbf12dc08ddfe61edbb50f112e6f84ec8d591107a` |
 
 No game files are distributed here, only the patcher. The project does not provide, link to or
 endorse any cracked executable: the hashes only identify which files were tested.
@@ -75,7 +75,9 @@ second**, and the game never blends between updates. So roughly 7 times every se
 shows either no movement or a double step. You perceive this as a constant stutter, even when
 the frame counter reads a perfect 60 fps.
 
-The patch makes the game do **exactly one update per frame shown**.
+The patch makes the game do **exactly one update per frame shown**. Since 1.3 the renderer itself
+asks for that update and waits for it before drawing, so it works the same with the game's own
+Direct3D 9, with DXVK, and under Wine/Proton.
 
 ![Steps per frame, before and after](docs/images/steps_per_frame.png)
 
@@ -85,15 +87,14 @@ The patch makes the game do **exactly one update per frame shown**.
 
 - **The game runs 4 % slower** (60 updates per second instead of 62.5), the same as the old
   community "0.96 speed hack" workaround but without any external tool.
-- **Use 60 Hz or 120 Hz.** At 75 or 144 Hz the game would run faster than intended: cap it at
-  60 fps or switch the monitor to 60/120 Hz.
-- **VSync must be on**, which is the game's default.
+- **The game speed follows the frame rate**, so it must run at 60 fps: keep **VSync on** and the
+  game's refresh rate at **60 Hz** (both are the defaults; in full screen the game switches the
+  monitor to the `RefreshRate` of its `config.ini`, normally 60, even on a 144 Hz screen). In a
+  window on a faster screen, cap it at 60 fps in the GPU driver.
 - **Skipping the intro** removes the SEGA/developer logos and the intro movie; the game goes
   straight to the title screen. The attract demo still plays if you wait on the title screen.
-- **Windows: use it together with [DXVK](https://github.com/doitsujin/dxvk)** for now (copy DXVK's
-  32-bit `d3d9.dll` into the game folder). With DXVK it is confirmed smooth on Windows. With the
-  game's own Direct3D 9 it is still not smooth. That is being worked on: see
-  [HANDOFF.md](HANDOFF.md).
+- **Windows: DXVK is no longer needed** (1.3). Measured with the game's own Direct3D 9: 100 % of
+  frames show exactly one update (1.2: 91 %). DXVK still works if you already use it.
 - On Linux (Wine/Proton with DXVK) it is smooth.
 
 ## FAQ
@@ -103,8 +104,8 @@ The patch makes the game do **exactly one update per frame shown**.
 `SEGA Rally.exe`, `SEGA Rally_SSE1.exe` and their `.orig` backups, plus the game's own
 registry key (`HKLM\SOFTWARE\Sega\SEGA Rally`) if you choose option 3.
 
-**Does it change anything else?** No. It changes 6 bytes of code, adds 187 bytes of new code at
-the end of the program, and enlarges one size field in the exe header (plus 2 bytes if you
+**Does it change anything else?** No. It changes 13 bytes of code (two jumps), adds 257 bytes of new
+code at the end of the program, and enlarges one size field in the exe header (plus 2 bytes if you
 skip the intro). Graphics, physics and
 everything else are untouched.
 
@@ -118,7 +119,7 @@ not cover.
 [**TECHNICAL.md**](TECHNICAL.md) explains the whole investigation: how the game's timing works,
 how it was measured without a debugger, every failed attempt, and how the patch works down to
 the instruction. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help, and [HANDOFF.md](HANDOFF.md) is the
-current state of the work (native Direct3D 9 on Windows) for whoever picks it up.
+current state of the work for whoever picks it up.
 
 ## Support the project
 

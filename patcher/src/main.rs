@@ -8,7 +8,8 @@
 //!
 //! The game runs all its logic on a clock thread that ticks every 16 ms (62.5 Hz) regardless of the
 //! display, and the renderer does not interpolate, so on a 60 Hz screen ~1 frame in 9 shows 0 or 2
-//! simulation steps (judder). The patch makes the clock thread tick once per rendered frame.
+//! simulation steps (judder). The patch (1.3 "lockstep") makes the render thread request exactly
+//! one tick per frame and wait for it, which works with native Direct3D 9, DXVK and Wine alike.
 //! See engine.rs (and tools/srpatch.py, the readable reference) for how the patch is built.
 //!
 //! Command line: srr-stutter-fix [--fix] [--keep-intro] [--no-registry] [--restore] [--language NAME]

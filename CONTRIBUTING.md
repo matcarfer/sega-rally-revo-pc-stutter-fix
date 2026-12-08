@@ -42,6 +42,6 @@ Releases are built by GitHub Actions when a `v*` tag is pushed
 
 1. Bump `version` in `patcher/Cargo.toml`.
 2. Update the versioned download links in `README.md` (every file name carries its version,
-   e.g. `SegaRallyRevo-StutterFix-v1.2.0.exe`).
+   e.g. `SegaRallyRevo-StutterFix-v1.3.0.exe`).
 3. Commit, then tag `vX.Y.Z` (must equal the Cargo version) and push the tag. GitHub Actions
    builds, tests and publishes the release with `SHA256SUMS-vX.Y.Z.txt`.

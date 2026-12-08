@@ -37,3 +37,12 @@ Every capture taken during the investigation, unedited:
 
 Some files contain several experiments applied live, separated by markers. `linux_fix_alpha1`
 has 10 extra stepper dwords per row (`srctl.py watch`).
+
+Windows captures (`raw/windows_*`, [`tools/srwin.py`](../tools/srwin.py), native Direct3D 9, RTX 3060,
+2560×1440 at 60 Hz). For the 1.3 lockstep the frame-counter method aliases (see TECHNICAL.md); the
+real per-frame result comes from `tools/srprobe.py`:
+
+| File | What | srprobe.py result (one-step frames) |
+|---|---|---|
+| `raw/windows_native_v1.2_demo` | v1.2 (framelock), native D3D9 | 91.4 % (8.6 % with 0 steps) |
+| `raw/windows_native_v1.3_lockstep_demo` | 1.3 lockstep, native D3D9 | **100 %** (3612/3613) |

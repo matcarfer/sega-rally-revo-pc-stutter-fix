@@ -157,7 +157,52 @@ There were three candidate designs:
    it drifts (experiment 6).
 3. **Tick once per rendered frame (framelock).** Chosen.
 
-### Framelock
+### Lockstep (1.3, current)
+
+Framelock (below) placed the tick by time, 8 ms after it saw the frame counter change, and
+assumed that the render thread reads the simulation state at a stable point of that cycle. With
+DXVK that holds. With native Direct3D 9 it does not: the driver queues frames ahead, so the frame
+counter changes when the CPU finishes a frame, not when it is shown, and the read point moves
+**[measured]**: with 1.2 and native D3D9 (RTX 3060, 60 Hz, attract demo, ~3600 frames, no
+sampler attached), **8.6 %** of the frames reached the state function with no new step, and the game
+ran at 54.8 steps/s.
+
+1.3 removes the guess. The render thread asks for the tick and waits until it has run:
+
+- **Render hook** (`0x5905B9`, SSE1 `0x592C69`, offset 41 of the state machine signature):
+  `push STATE; call edx` (7 bytes) becomes `jmp RENDER; nop; nop`. The render cave creates two
+  auto-reset events on the first frame, then each frame does `REQSEQ += 1; SetEvent(REQ)` and
+  waits (at most 3 × 20 ms, so it can never hang) until `DONESEQ == REQSEQ`, then runs the
+  original `push STATE; call edx` and returns.
+- **Clock hook** (same place as before, `0x592C17`): the clock cave runs right after a tick's
+  task callbacks. If that tick was a requested one it sets `DONESEQ` and signals `DONE`. Then it
+  waits for `REQ` with a 30 ms timeout: signalled = take `REQSEQ` and tick, timeout = tick anyway
+  (watchdog for loading screens and a minimised window). Before the events exist it falls back to
+  plain 16 ms ticks.
+- The sequence numbers matter: a late or stale event signal (after a timeout) can never shift
+  the phase, because the render thread checks the number, not only the event.
+- The game's own "pause the clock thread" handshakes (event `[0xB2F0A8]`, `WaitForSingleObjectEx`
+  with no timeout, called at state changes) still complete: the clock thread wakes up within 30 ms
+  at most.
+- Source: [`tools/lockstep.s`](tools/lockstep.s); [`tools/mkcave.py`](tools/mkcave.py) assembles it
+  (keystone) into the templates in `srpatch.py` and `engine.rs`. The cave is 0x171 bytes (clock
+  cave, padding, render cave at `CAVE + 0x100`), its state 24 bytes: `REQ`, `DONE`, `REQSEQ`,
+  `DONESEQ`, `TAKEN`, `LASTT`.
+- **[measured]** Same setup as above, with [`tools/srprobe.py`](tools/srprobe.py) (a histogram of
+  steps counted just before the state function): **3612 of 3613 frames with exactly one step, none
+  with 0 or 2** (the missing one is the read timing), 60.0 steps/s. SSE1: 2406 frames, 2407 ticks,
+  every one requested. `REQSEQ == DONESEQ` throughout.
+- Simulation and rendering no longer overlap. That is no problem for a 2007 game.
+- **Speed:** one 16 ms step per rendered frame, so the game speed follows the frame rate: 96 % at
+  60 Hz. It must run at 60 fps (VSync on, which in full screen means the `RefreshRate` of
+  `config.ini`, 60 by default). Unlike framelock there is no 6 ms minimum, so 120 Hz would run at
+  double speed.
+- Measuring note: `srwin.py`/`sranalyze.py` pair the frame counter with the virtual clock. With
+  lockstep the tick happens just before the counter changes, so the sampler sees about 17 % "0"
+  and 17 % "2" frames that are pure aliasing (the running sum of steps minus frames stays within
+  one). Use `srprobe.py` for lockstep builds.
+
+### Framelock (1.0–1.2, superseded)
 
 A 6-byte hook replaces `cmp edi,ebx; ja; jb` at the top of the clock thread's wait loop
 (`0x592C17`) with `jmp cave; nop`. The cave ([`tools/framelock.s`](tools/framelock.s), 187
@@ -237,7 +282,8 @@ Option 3 changes the language. Writing elevates through UAC when needed.
 | `kernel32!Sleep` IAT entry | `0x6831C4` | `0x6861B8` |
 | Main state / next state / frame counter | `0x7E4180` / `+4` / `+8` | `0x7E7180` / `+4` / `+8` |
 | State machine function | `0x590590` | `0x592C40` |
-| Code cave | `0x682800` | `0x685100` |
+| Render hook (`push STATE; call edx`, 1.3) | `0x5905B9` | `0x592C69` |
+| Code cave (render cave at +0x100) | `0x682800` | `0x685100` |
 | Cave state | `0xB38F10` | `0xB4BF10` |
 
 Other locations ([read] unless marked):

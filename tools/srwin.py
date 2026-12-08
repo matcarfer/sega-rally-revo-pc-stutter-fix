@@ -157,10 +157,11 @@ def status(exe=None):
     st, prev, n = struct.unpack('<iiI', g.read(a['st'], 12))
     clk = struct.unpack('<Q', g.read(a['clk'], 8))[0]
     v = struct.unpack('<Q', g.read(a['vclk'], 8))[0]
-    lastf, lastt, edge, init = struct.unpack('<4I', g.read(a['cave'], 16))
+    req, done, reqseq, doneseq, taken, lastt = struct.unpack('<6I', g.read(a['cave'], 24))
     print(f'state={st} prev={prev} frame={n} clk_us={clk} vclk_ms={v}')
-    print(f'cave vars: LASTF={lastf} LASTT={lastt} EDGE={edge} INIT(timeBeginPeriod called)={init}')
-    print('  (all zero = the exe is not patched with v1.1+, or no tick yet)')
+    print(f'lockstep vars: REQ={req:#x} DONE={done:#x} REQSEQ={reqseq} DONESEQ={doneseq} TAKEN={taken} LASTT={lastt}')
+    print('  (REQ = 0: the exe is not patched with 1.3+, or no frame rendered yet;')
+    print('   REQSEQ - DONESEQ stays 0 or 1 while the lockstep works)')
 
 
 if __name__ == '__main__':

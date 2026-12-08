@@ -2,7 +2,7 @@
 //!
 //! Nothing is hard-coded per build: byte signatures locate the code, the addresses the code cave
 //! needs are read out of them (and out of the PE import table), and the cave is built from a
-//! template (tools/framelock.s assembled with every symbol = 0).
+//! template (tools/lockstep.s, assembled by tools/mkcave.py).
 
 pub struct Known {
     pub sha256: &'static str,
@@ -16,14 +16,14 @@ pub const KNOWN: &[Known] = &[
     Known {
         sha256: "ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7",
         name: "SEGA Rally.exe v4.060 (SSE2 build, third-party no-CD exe)",
-        fixed: "46c9417dccc312c4663f8fc21e26d5476ff3d8aed5adf27f77696320f07e1f2a",
-        fixed_no_intro: "b97fe3a6e3545a0b0338263e1f5fd8c046426c0e0fad12317808e7000b482bd4",
+        fixed: "5cfcfaf74a8e9c81d1094805d19d86899b450165874f546c3c6c735125cd8225",
+        fixed_no_intro: "56c6f379fb21940c8bef881adb7a1b3c58b55d4c63aa641be49c783bcd5351fd",
     },
     Known {
         sha256: "22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e",
         name: "SEGA Rally_SSE1.exe v4.060 (SSE1 build, third-party no-CD exe)",
-        fixed: "576ff4a19ece761f73e5b4f016716fbf7ff8f2f2ccedbddae0b2f448604954c1",
-        fixed_no_intro: "458d5a67ba1d0f38796772939eedcf3ee62e563a556b6992144fe4e6f5328653",
+        fixed: "24849dffcb18fc117536464dbf12dc08ddfe61edbb50f112e6f84ec8d591107a",
+        fixed_no_intro: "5cee4bf52286bf6ddf7a1fc0003f31a6d9e28164dff5f609a81c8d1b4ee70eab",
     },
 ];
 
@@ -53,6 +53,8 @@ pub const SIG_STATE: &str = "A1 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 3B C1 74 11 8B C1 
     B8 01 00 00 00 83 C4 04 01 05 ?? ?? ?? ?? 75 06 01 05 ?? ?? ?? ?? C3 CC CC CC CC C7 05 ?? ?? ?? ??";
 // captured dwords: st, st_next, st2, frames, table, st3, st_next2, frames2, frames3, table2
 const ST_FIELDS: [usize; 10] = [1, 7, 18, 24, 34, 42, 49, 63, 71, 82];
+/// The render hook replaces "push STATE; call edx" (7 bytes at this signature offset).
+const RHOOK_OFFSET: usize = 41;
 
 /// Boot function: plays boot sequences 0, 2 and 4 (logos + intro movie). The intro skip turns
 /// the first "push 0" into "jmp +0x2E" (to "mov eax, 4"); the one-time init before it still runs.
@@ -60,37 +62,63 @@ pub const SIG_INTRO: &str = "6A 00 68 F4 01 00 00 6A 00 56 E8 ?? ?? ?? ?? 6A 00 
     68 88 13 00 00 68 88 13 00 00 6A 04 56 E8 ?? ?? ?? ?? B8 04 00 00 00";
 const INTRO_PATCH: [u8; 2] = [0xEB, 0x2E];
 
-/// tools/framelock.s assembled with every symbol = 0.
-const CAVE_TEMPLATE: [u8; 187] = [
-    0x83, 0x3d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x75, 0x12, 0xc7, 0x05, 0x00, 0x00, 0x00, 0x00, 0x01,
-    0x00, 0x00, 0x00, 0x6a, 0x01, 0xff, 0x15, 0x00, 0x00, 0x00, 0x00, 0xe8, 0x00, 0x00, 0x00, 0x00,
-    0xa1, 0x00, 0x00, 0x00, 0x00, 0x2b, 0x05, 0x00, 0x00, 0x00, 0x00, 0x3d, 0x30, 0x75, 0x00, 0x00,
-    0x73, 0x51, 0x3d, 0x70, 0x17, 0x00, 0x00, 0x72, 0x36, 0x8b, 0x0d, 0x00, 0x00, 0x00, 0x00, 0x85,
-    0xc9, 0x74, 0x10, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x29, 0xc8, 0x3d, 0x40, 0x1f, 0x00, 0x00, 0x73,
-    0x32, 0xeb, 0x26, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x3b, 0x05, 0x00, 0x00, 0x00, 0x00, 0x74, 0x19,
-    0xa1, 0x00, 0x00, 0x00, 0x00, 0x83, 0xc8, 0x01, 0xa3, 0x00, 0x00, 0x00, 0x00, 0xeb, 0x0a, 0xa1,
-    0x00, 0x00, 0x00, 0x00, 0xa3, 0x00, 0x00, 0x00, 0x00, 0x6a, 0x01, 0xff, 0x15, 0x00, 0x00, 0x00,
-    0x00, 0xeb, 0x98, 0xc7, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xa1, 0x00, 0x00,
-    0x00, 0x00, 0xa3, 0x00, 0x00, 0x00, 0x00, 0xa1, 0x00, 0x00, 0x00, 0x00, 0xa3, 0x00, 0x00, 0x00,
-    0x00, 0x89, 0xc5, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x89, 0x44, 0x24, 0x24, 0x8b, 0x4c, 0x24, 0x18,
-    0x89, 0x4c, 0x24, 0x10, 0x89, 0xdf, 0xe9, 0x00, 0x00, 0x00, 0x00,
+/// tools/lockstep.s assembled by tools/mkcave.py (clock cave and render cave, symbols = 0).
+const CLOCK_TEMPLATE: [u8; 144] = [
+    0xa1, 0x00, 0x00, 0x00, 0x00, 0x3b, 0x05, 0x00, 0x00, 0x00, 0x00, 0x74, 0x16, 0xa3, 0x00, 0x00,
+    0x00, 0x00, 0x8b, 0x0d, 0x00, 0x00, 0x00, 0x00, 0x85, 0xc9, 0x74, 0x07, 0x51, 0xff, 0x15, 0x00,
+    0x00, 0x00, 0x00, 0x8b, 0x0d, 0x00, 0x00, 0x00, 0x00, 0x85, 0xc9, 0x74, 0x19, 0x6a, 0x1e, 0x51,
+    0xff, 0x15, 0x00, 0x00, 0x00, 0x00, 0x85, 0xc0, 0x75, 0x2d, 0xa1, 0x00, 0x00, 0x00, 0x00, 0xa3,
+    0x00, 0x00, 0x00, 0x00, 0xeb, 0x21, 0xe8, 0x00, 0x00, 0x00, 0x00, 0xa1, 0x00, 0x00, 0x00, 0x00,
+    0x2b, 0x05, 0x00, 0x00, 0x00, 0x00, 0x3d, 0x80, 0x3e, 0x00, 0x00, 0x73, 0x0a, 0x6a, 0x01, 0xff,
+    0x15, 0x00, 0x00, 0x00, 0x00, 0xeb, 0xdf, 0xe8, 0x00, 0x00, 0x00, 0x00, 0xa1, 0x00, 0x00, 0x00,
+    0x00, 0xa3, 0x00, 0x00, 0x00, 0x00, 0x89, 0xc5, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x89, 0x44, 0x24,
+    0x24, 0x8b, 0x4c, 0x24, 0x18, 0x89, 0x4c, 0x24, 0x10, 0x89, 0xdf, 0xe9, 0x00, 0x00, 0x00, 0x00,
 ];
 
-#[derive(Clone, Copy)]
-enum Sym { Qpc, Clk, ClkHi, Frames, Sleep, LastF, LastT, Edge, Init, Tbp, Back }
+const RENDER_TEMPLATE: [u8; 113] = [
+    0x60, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x85, 0xc0, 0x75, 0x2a, 0x6a, 0x00, 0x6a, 0x00, 0x6a, 0x00,
+    0x6a, 0x00, 0xff, 0x15, 0x00, 0x00, 0x00, 0x00, 0xa3, 0x00, 0x00, 0x00, 0x00, 0x6a, 0x00, 0x6a,
+    0x00, 0x6a, 0x00, 0x6a, 0x00, 0xff, 0x15, 0x00, 0x00, 0x00, 0x00, 0xa3, 0x00, 0x00, 0x00, 0x00,
+    0x85, 0xc0, 0x74, 0x30, 0xff, 0x05, 0x00, 0x00, 0x00, 0x00, 0x50, 0xff, 0x15, 0x00, 0x00, 0x00,
+    0x00, 0x6a, 0x03, 0xa1, 0x00, 0x00, 0x00, 0x00, 0x3b, 0x05, 0x00, 0x00, 0x00, 0x00, 0x74, 0x13,
+    0x6a, 0x14, 0xff, 0x35, 0x00, 0x00, 0x00, 0x00, 0xff, 0x15, 0x00, 0x00, 0x00, 0x00, 0xff, 0x0c,
+    0x24, 0x75, 0xe0, 0x58, 0x61, 0x68, 0x00, 0x00, 0x00, 0x00, 0xff, 0xd2, 0xe9, 0x00, 0x00, 0x00,
+    0x00,
+];
 
-const FIXUPS: &[(Sym, &[usize])] = &[
-    (Sym::Qpc, &[28]),
-    (Sym::Clk, &[33, 68, 97, 152]),
-    (Sym::ClkHi, &[164]),
-    (Sym::Frames, &[84, 112, 142]),
-    (Sym::Sleep, &[125]),
-    (Sym::LastF, &[90, 117, 147]),
-    (Sym::LastT, &[39, 157]),
-    (Sym::Edge, &[59, 105, 133]),
-    (Sym::Init, &[2, 11]),
-    (Sym::Tbp, &[23]),
-    (Sym::Back, &[183]),
+/// The render cave starts at CAVE + RENDER_OFF; the whole cave is CAVE_SIZE bytes.
+const RENDER_OFF: usize = 0x100;
+const CAVE_SIZE: usize = RENDER_OFF + RENDER_TEMPLATE.len();
+
+#[derive(Clone, Copy)]
+enum Sym { Qpc, Clk, ClkHi, State, Sleep, CreateEv, SetEv, WaitSo, Req, Done, ReqSeq, DoneSeq, Taken, LastT, Back, RBack }
+
+const CLOCK_FIXUPS: &[(Sym, &[usize])] = &[
+    (Sym::Clk, &[76, 109]),
+    (Sym::ClkHi, &[121]),
+    (Sym::Sleep, &[97]),
+    (Sym::SetEv, &[31]),
+    (Sym::WaitSo, &[50]),
+    (Sym::Req, &[37]),
+    (Sym::Done, &[20]),
+    (Sym::ReqSeq, &[59]),
+    (Sym::DoneSeq, &[7, 14]),
+    (Sym::Taken, &[1, 64]),
+    (Sym::LastT, &[82, 114]),
+    (Sym::Qpc, &[71, 104]),
+    (Sym::Back, &[140]),
+];
+
+const RENDER_FIXUPS: &[(Sym, &[usize])] = &[
+    (Sym::State, &[102]),
+    (Sym::CreateEv, &[20, 39]),
+    (Sym::SetEv, &[61]),
+    (Sym::WaitSo, &[90]),
+    (Sym::Req, &[2, 44]),
+    (Sym::Done, &[25, 84]),
+    (Sym::ReqSeq, &[54, 74]),
+    (Sym::DoneSeq, &[68]),
+    (Sym::RBack, &[109]),
 ];
 
 // ------------------------------------------------------------------------------------------------
@@ -99,7 +127,8 @@ pub struct Section { header: usize, vsize: u32, va: u32, raw_size: u32, raw: u32
 
 pub struct Addrs {
     pub hook: u32, pub back: u32, pub sleep: u32, pub qpc: u32, pub clk: u32, pub clk_hi: u32,
-    pub frames: u32, pub cave: u32, pub vars: u32, pub tbp: u32,
+    pub state: u32, pub rhook: u32, pub cave: u32, pub vars: u32,
+    pub create_ev: u32, pub set_ev: u32, pub wait_so: u32,
 }
 
 fn rd16(d: &[u8], o: usize) -> Option<u16> { Some(u16::from_le_bytes(d.get(o..o + 2)?.try_into().ok()?)) }
@@ -211,6 +240,7 @@ pub fn analyze(d: &[u8], cave: Option<u32>) -> Result<(Addrs, Section), String> 
     if hits.len() != 1 { return Err(format!("state machine signature found {} times", hits.len())); }
     let f: Vec<u32> = ST_FIELDS.iter().map(|k| rd32(d, hits[0] + k).unwrap()).collect();
     let (st, frames) = (f[0], f[3]);
+    let rhook = text.va_of(hits[0] + RHOOK_OFFSET);
     if !(f[1] == st + 4 && f[2] == st && f[5] == st && frames == st + 8 && f[6] == f[1]
         && f[7] == frames && f[8] == frames && f[9] == f[4])
     {
@@ -219,7 +249,7 @@ pub fn analyze(d: &[u8], cave: Option<u32>) -> Result<(Addrs, Section), String> 
 
     let cave = cave.unwrap_or((text.va + text.vsize + 0xFF) & !0xFF);
     let cs = text.off(cave);
-    let n = CAVE_TEMPLATE.len();
+    let n = CAVE_SIZE;
     if cave + n as u32 > text.va + text.raw_size || d.get(cs..cs + n).map_or(true, |c| c.iter().any(|&b| b != 0)) {
         return Err("no free padding at the end of .text".into());
     }
@@ -230,28 +260,35 @@ pub fn analyze(d: &[u8], cave: Option<u32>) -> Result<(Addrs, Section), String> 
     if d.get(text.off(back)..text.off(back) + 10) != Some(&[0x8b, 0x4c, 0x24, 0x18, 0x81, 0xc1, 0x80, 0x3e, 0x00, 0x00][..]) {
         return Err("unexpected code after the wait loop".into());
     }
-    let tbp = pe.import(d, "winmm.dll", "timeBeginPeriod")?;
+    let create_ev = pe.import(d, "kernel32.dll", "CreateEventA")?;
+    let set_ev = pe.import(d, "kernel32.dll", "SetEvent")?;
+    let wait_so = pe.import(d, "kernel32.dll", "WaitForSingleObject")?;
     let t = Section { header: text.header, vsize: text.vsize, va: text.va, raw_size: text.raw_size, raw: text.raw };
-    Ok((Addrs { hook, back, sleep, qpc, clk, clk_hi, frames, cave, vars, tbp }, t))
+    Ok((Addrs { hook, back, sleep, qpc, clk, clk_hi, state: st, rhook, cave, vars, create_ev, set_ev, wait_so }, t))
 }
 
-pub fn build_cave(a: &Addrs) -> Vec<u8> {
-    let mut c = CAVE_TEMPLATE.to_vec();
-    for (sym, offs) in FIXUPS {
+fn fill(template: &[u8], fixups: &[(Sym, &[usize])], a: &Addrs, base: u32) -> Vec<u8> {
+    let mut c = template.to_vec();
+    for (sym, offs) in fixups {
         for &o in offs.iter() {
-            let rel = |t: u32| t.wrapping_sub(a.cave + o as u32 + 4);
+            let rel = |t: u32| t.wrapping_sub(base + o as u32 + 4);
             let v = match sym {
                 Sym::Qpc => rel(a.qpc),
                 Sym::Back => rel(a.back),
+                Sym::RBack => rel(a.rhook + 7),
                 Sym::Clk => a.clk,
                 Sym::ClkHi => a.clk_hi,
-                Sym::Frames => a.frames,
+                Sym::State => a.state,
                 Sym::Sleep => a.sleep,
-                Sym::LastF => a.vars,
-                Sym::LastT => a.vars + 4,
-                Sym::Edge => a.vars + 8,
-                Sym::Init => a.vars + 12,
-                Sym::Tbp => a.tbp,
+                Sym::CreateEv => a.create_ev,
+                Sym::SetEv => a.set_ev,
+                Sym::WaitSo => a.wait_so,
+                Sym::Req => a.vars,
+                Sym::Done => a.vars + 4,
+                Sym::ReqSeq => a.vars + 8,
+                Sym::DoneSeq => a.vars + 12,
+                Sym::Taken => a.vars + 16,
+                Sym::LastT => a.vars + 20,
             };
             c[o..o + 4].copy_from_slice(&v.to_le_bytes());
         }
@@ -259,9 +296,22 @@ pub fn build_cave(a: &Addrs) -> Vec<u8> {
     c
 }
 
+/// CAVE_SIZE bytes: the clock cave, zero padding, the render cave at CAVE + RENDER_OFF.
+pub fn build_cave(a: &Addrs) -> Vec<u8> {
+    let mut c = fill(&CLOCK_TEMPLATE, CLOCK_FIXUPS, a, a.cave);
+    c.resize(RENDER_OFF, 0);
+    c.extend(fill(&RENDER_TEMPLATE, RENDER_FIXUPS, a, a.cave + RENDER_OFF as u32));
+    c
+}
+
 pub fn hook_bytes(a: &Addrs) -> [u8; 6] {
     let r = a.cave.wrapping_sub(a.hook + 5).to_le_bytes();
     [0xE9, r[0], r[1], r[2], r[3], 0x90]
+}
+
+pub fn rhook_bytes(a: &Addrs) -> [u8; 7] {
+    let r = (a.cave + RENDER_OFF as u32).wrapping_sub(a.rhook + 5).to_le_bytes();
+    [0xE9, r[0], r[1], r[2], r[3], 0x90, 0x90]
 }
 
 pub fn apply_fix(d: &[u8], a: &Addrs, t: &Section) -> Vec<u8> {
@@ -271,6 +321,8 @@ pub fn apply_fix(d: &[u8], a: &Addrs, t: &Section) -> Vec<u8> {
     out[o..o + cave.len()].copy_from_slice(&cave);
     let h = t.off(a.hook);
     out[h..h + 6].copy_from_slice(&hook_bytes(a));
+    let r = t.off(a.rhook);
+    out[r..r + 7].copy_from_slice(&rhook_bytes(a));
     // Grow .text VirtualSize so the Windows loader is guaranteed to map the cave.
     let need = a.cave + cave.len() as u32 - t.va;
     if t.vsize < need {
@@ -311,13 +363,21 @@ pub fn has_fix(d: &[u8]) -> bool {
     let o = hits[0];
     let cave = text.va_of(o).wrapping_add(5).wrapping_add(rd32(d, o + 1).unwrap());
     let co = text.off(cave);
-    let n = CAVE_TEMPLATE.len();
+    let n = CAVE_SIZE;
     if co.checked_add(n).map_or(true, |e| e > d.len()) { return false; }
     let mut r = d.to_vec();
     r[o..o + 6].copy_from_slice(&HOOK_ORIG);
     r[co..co + n].fill(0);
+    // render hook: "push STATE; call edx" became "jmp RENDER; nop; nop"
+    let mut rs = parse_sig(SIG_STATE);
+    rs[RHOOK_OFFSET..RHOOK_OFFSET + 7].copy_from_slice(&[Some(0xE9), None, None, None, None, Some(0x90), Some(0x90)]);
+    let rh = find_all(d, &rs);
+    if rh.len() != 1 { return false; }
+    let st = rd32(d, rh[0] + ST_FIELDS[0]).unwrap().to_le_bytes();
+    let ro = rh[0] + RHOOK_OFFSET;
+    r[ro..ro + 7].copy_from_slice(&[0x68, st[0], st[1], st[2], st[3], 0xFF, 0xD2]);
     match analyze(&r, Some(cave)) {
-        Ok((a, _)) => d[co..co + n] == build_cave(&a)[..],
+        Ok((a, _)) => d[co..co + n] == build_cave(&a)[..] && d[ro..ro + 7] == rhook_bytes(&a)[..],
         Err(_) => false,
     }
 }
@@ -331,12 +391,14 @@ mod tests {
     fn cave_matches_tested_sse1() {
         let a = Addrs {
             hook: 0x5952C7, back: 0x595316, sleep: 0x6861B8, qpc: 0x589890, clk: 0x950928,
-            clk_hi: 0x95092C, frames: 0x7E7188, cave: 0x685100, vars: 0xB4BF10, tbp: 0x6862E4,
+            clk_hi: 0x95092C, state: 0x7E7180, rhook: 0x592C69, cave: 0x685100, vars: 0xB4BF10,
+            create_ev: 0x686120, set_ev: 0x686114, wait_so: 0x686200,
         };
-        let tested = "833d1cbfb400007512c7051cbfb400010000006a01ff15e4626800e87047f0ffa1280995002b0514bfb4003d3075000073513d7017000072368b0d18bfb40085c97410a12809950029c83d401f00007332eb26a188717e003b0510bfb4007419a12809950083c801a318bfb400eb0aa188717e00a310bfb4006a01ff15b8616800eb98c70518bfb40000000000a188717e00a310bfb400a128099500a314bfb40089c5a12c099500894424248b4c2418894c241089dfe95b01f1ff";
+        let tested = "a120bfb4003b051cbfb4007416a31cbfb4008b0d14bfb40085c9740751ff15146168008b0d10bfb40085c974196a1e51ff150062680085c0752da118bfb400a320bfb400eb21e84547f0ffa1280995002b0524bfb4003d803e0000730a6a01ff15b8616800ebdfe82447f0ffa128099500a324bfb40089c5a12c099500894424248b4c2418894c241089dfe98601f1ff0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060a110bfb40085c0752a6a006a006a006a00ff1520616800a314bfb4006a006a006a006a00ff1520616800a310bfb40085c07430ff0518bfb40050ff15146168006a03a11cbfb4003b0518bfb40074136a14ff3514bfb400ff1500626800ff0c2475e058616880717e00ffd2e9ffd9f0ff";
         let built: String = build_cave(&a).iter().map(|b| format!("{b:02x}")).collect();
         assert_eq!(built, tested);
         assert_eq!(hook_bytes(&a), [0xE9, 0x34, 0xFE, 0x0E, 0x00, 0x90]);
+        assert_eq!(rhook_bytes(&a), [0xE9, 0x92, 0x25, 0x0F, 0x00, 0x90, 0x90]);
     }
 
     #[test]

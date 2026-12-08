@@ -1,3 +1,4 @@
+# SUPERSEDED in 1.3 by tools/lockstep.s. Kept as the source of the 1.0-1.2 patch (see TECHNICAL.md).
 # SEGA Rally Revo stutter fix: "framelock" code cave (GNU as, Intel syntax, 32-bit).
 #
 # Replaces the clock thread's "wait until 16 ms have passed" loop. Instead of ticking every
