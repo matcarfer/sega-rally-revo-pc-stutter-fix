@@ -11,23 +11,32 @@
 # Rules:   tick when  (>= 6 ms since last tick) and (8 ms passed since a frame-counter change seen
 #                     after those 6 ms)
 #          or when    >= 30 ms since last tick (loading screens, minimised window: never stall)
-# State (12 bytes, end of .data page): LASTF last frame counter, LASTT time of last tick (µs, low
-# dword), EDGE time the frame change was seen (0 = none yet).
+# State (16 bytes, end of .data page): LASTF last frame counter, LASTT time of last tick (µs, low
+# dword), EDGE time the frame change was seen (0 = none yet), INIT timer-resolution flag.
 #
 # Build (addresses for SEGA Rally.exe; tools/srpatch.py --analyze prints them for any build):
 #   as --32 framelock.s -o fl.o --defsym QPCUPD=0x5871e0 --defsym CLK=0x93d928 \
 #      --defsym CLKHI=0x93d92c --defsym FRAMES=0x7e4188 --defsym SLEEP=0x6831c4 \
-#      --defsym LASTF=0xb38f10 --defsym LASTT=0xb38f14 --defsym EDGE=0xb38f18 --defsym BACK=0x592c66
-#   ld -m elf_i386 -Ttext=0x682800 --oformat binary fl.o -o fl.bin      # first 160 bytes
+#      --defsym LASTF=0xb38f10 --defsym LASTT=0xb38f14 --defsym EDGE=0xb38f18 --defsym INIT=0xb38f1c \
+#      --defsym TBP=0x6832e4 --defsym BACK=0x592c66
+#   ld -m elf_i386 -Ttext=0x682800 --oformat binary fl.o -o fl.bin      # see CAVE_TEMPLATE length
 #
 # Symbols: QPCUPD = game function that refreshes the global µs clock (preserves ebx/esi/edi/ebp)
 #          CLK/CLKHI = global µs clock (u64)   FRAMES = main state machine frame counter
-#          SLEEP = IAT entry of kernel32!Sleep  BACK = see above
+#          SLEEP = IAT entry of kernel32!Sleep  TBP = IAT entry of winmm!timeBeginPeriod
+#          BACK = see above
 # Thread registers (clock thread 0x592B80): ebx:[esp+18h] = next tick target, edi:[esp+10h] =
 # accumulated µs, ebp/[esp+24h] = last clock sample lo/hi.
 .intel_syntax noprefix
 .globl _start
 _start:
+    cmp dword ptr [INIT], 0     # first time only: timeBeginPeriod(1). Without a raised Windows
+    jne L                       # timer resolution Sleep(1) can last ~15.6 ms, which breaks the
+    mov dword ptr [INIT], 1     # 8 ms mid-frame timing. The game calls it from a single virtual
+                                # method (vtable 0x688960, probably the video player), so we do not
+                                # rely on it; Wine always runs at 1 ms.
+    push 1
+    call dword ptr [TBP]
 L:  call QPCUPD
     mov eax, dword ptr [CLK]
     sub eax, dword ptr [LASTT]

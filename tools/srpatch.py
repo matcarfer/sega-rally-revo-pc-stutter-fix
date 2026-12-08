@@ -8,6 +8,7 @@ reference and the tool to support new executables.
   srpatch.py GAME.exe [...]            patch (known SHA-256 only)
   srpatch.py --experimental GAME.exe   also patch an unknown build if every signature matches
   srpatch.py --restore GAME.exe        copy GAME.exe.orig back
+  --keep-intro                          do not apply the optional "skip intro videos" patch
 
 How it works (see TECHNICAL.md): nothing is hard-coded per build. Byte signatures locate the
 game's clock thread and the state machine; every address the code cave needs is read out of those
@@ -22,13 +23,15 @@ import hashlib, os, re, shutil, struct, sys
 # Known executables (v4.060). The two below are third-party no-CD (cracked) exes, NOT the original
 # retail files, which are untested. Add new builds here (and in patcher/src/main.rs) after testing.
 KNOWN = {
-    # sha256 of original file: (description, sha256 after patching)
+    # sha256 of original file: (description, sha256 after fix only, sha256 after fix + no intro)
     'ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7':
         ('SEGA Rally.exe v4.060 (SSE2 build, third-party no-CD exe)',
-         'f01976dd8a56bf902e1d18c11b4839de06b9df384d4eecc69cdc5a341ddcc553'),
+         '46c9417dccc312c4663f8fc21e26d5476ff3d8aed5adf27f77696320f07e1f2a',
+         'b97fe3a6e3545a0b0338263e1f5fd8c046426c0e0fad12317808e7000b482bd4'),
     '22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e':
         ('SEGA Rally_SSE1.exe v4.060 (SSE1 build, third-party no-CD exe)',
-         '240b1219487f215ebda84df3d4813638488f1ee00909cbbca4765148cc89674f'),
+         '576ff4a19ece761f73e5b4f016716fbf7ff8f2f2ccedbddae0b2f448604954c1',
+         '458d5a67ba1d0f38796772939eedcf3ee62e563a556b6992144fe4e6f5328653'),
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -44,19 +47,24 @@ SIG_CLOCK = ('3B FB 77 4B 72 0A 8B 4C 24 18 39 4C 24 10 73 3F 6A 04 FF 15 {sleep
 SIG_STATE = ('A1 {st} 8B 0D {st_next} 3B C1 74 11 8B C1 A3 {st2} C7 05 {frames} 00 00 00 00 '
              '8B 0D {table} 8B 14 81 68 {st3} FF D2 A3 {st_next2} B8 01 00 00 00 83 C4 04 '
              '01 05 {frames2} 75 06 01 05 {frames3} C3 CC CC CC CC C7 05 {table2}')
+# Optional "no intro": the boot function (state 3) plays boot sequences 0, 2 and 4 through the sequence
+# player (logos and intro movie). The first push of the first call becomes "jmp past the 3rd call";
+# the one-time init calls before them still run. Under Wine this also avoids the black-screen hang.
+SIG_INTRO = ('6A 00 68 F4 01 00 00 6A 00 56 E8 ?? ?? ?? ?? 6A 00 68 F4 01 00 00 6A 02 56 E8 ?? ?? ?? ?? '
+             '68 88 13 00 00 68 88 13 00 00 6A 04 56 E8 ?? ?? ?? ?? B8 04 00 00 00')
+INTRO_PATCH = bytes.fromhex('eb2e')        # jmp +0x2E -> "mov eax, 4" (next state)
 HOOK_ORIG = bytes.fromhex('3bfb774b720a')   # cmp edi,ebx ; ja ; jb   (6 bytes replaced)
 BACK_OFFSET = 0x4F                           # hook -> "mov ecx,[esp+18h]; add ecx,16000"
 
-# Cave template = tools/framelock.s assembled with every symbol = 0; FIXUPS lists where each
+# Cave template = tools/framelock.s assembled with every symbol = 0 (187 bytes); FIXUPS lists where each
 # 32-bit field goes. QPCUPD and BACK are rel32 (call/jmp), everything else is absolute.
 CAVE_TEMPLATE = bytes.fromhex(
-    'e800000000a1000000002b05000000003d3075000073513d7017000072368b0d0000000085c97410a100000000'
-    '29c83d401f00007332eb26a1000000003b05000000007419a10000000083c801a300000000eb0aa100000000a3'
-    '000000006a01ff1500000000eb98c7050000000000000000a100000000a300000000a100000000a30000000089'
-    'c5a100000000894424248b4c2418894c241089dfe900000000')
-FIXUPS = {'QPCUPD': [1], 'CLK': [6, 41, 70, 125], 'CLKHI': [137], 'FRAMES': [57, 85, 115],
-          'SLEEP': [98], 'LASTF': [63, 90, 120], 'LASTT': [12, 130], 'EDGE': [32, 78, 106],
-          'BACK': [156]}
+    '833d00000000007512c70500000000010000006a01ff1500000000e800000000a1000000002b05000000003d3075'
+    '000073513d7017000072368b0d0000000085c97410a10000000029c83d401f00007332eb26a1000000003b050000'
+    '00007419a10000000083c801a300000000eb0aa100000000a3000000006a01ff1500000000eb98c7050000000000'
+    '000000a100000000a300000000a100000000a30000000089c5a100000000894424248b4c2418894c241089dfe900'
+    '000000')
+FIXUPS = {'QPCUPD': [28], 'CLK': [33, 68, 97, 152], 'CLKHI': [164], 'FRAMES': [84, 112, 142], 'SLEEP': [125], 'LASTF': [90, 117, 147], 'LASTT': [39, 157], 'EDGE': [59, 105, 133], 'INIT': [2, 11], 'TBP': [23], 'BACK': [183]}
 REL = ('QPCUPD', 'BACK')
 
 
@@ -103,6 +111,40 @@ def sections(data):
     return base, out
 
 
+def find_import(data, dll, func):
+    """IAT address of dll!func, read from the PE import directory."""
+    pe = struct.unpack_from('<I', data, 0x3C)[0]
+    opt = pe + 24
+    base = struct.unpack_from('<I', data, opt + 28)[0]
+    imp_rva = struct.unpack_from('<I', data, opt + 96 + 8)[0]
+    _, secs = sections(data)
+
+    def rva2off(rva):
+        for x in secs.values():
+            va = x['va'] - base
+            if va <= rva < va + max(x['vsize'], x['rawsize']):
+                return x['raw'] + rva - va
+        raise NotCompatible('bad import table')
+
+    def cstr(rva):
+        o = rva2off(rva); return data[o:data.index(b'\0', o)].decode(errors='replace')
+
+    d = rva2off(imp_rva)
+    while True:
+        oft, _, _, name, ft = struct.unpack_from('<IIIII', data, d)
+        if not name: break
+        if cstr(name).lower() == dll.lower():
+            t, i = rva2off(oft or ft), 0
+            while True:
+                th = struct.unpack_from('<I', data, t + 4 * i)[0]
+                if not th: break
+                if not th & 0x80000000 and cstr(th + 2) == func:
+                    return base + ft + 4 * i
+                i += 1
+        d += 20
+    raise NotCompatible(f'{dll}!{func} is not imported')
+
+
 def analyze(data, cave=None):
     """Derive every address the patch needs. Raises NotCompatible with the reason."""
     base, secs = sections(data)
@@ -132,12 +174,13 @@ def analyze(data, cave=None):
     end = cave + len(CAVE_TEMPLATE)
     if end > text['va'] + text['rawsize'] or any(data[va2f(cave):va2f(end)]):
         raise NotCompatible('no free padding at the end of .text for the code cave')
-    # Cave state (12 bytes): end of the last page of .data, which the loader maps zero-filled.
+    # Cave state (16 bytes): end of the last page of .data, which the loader maps zero-filled.
     page_end = (dat['va'] + dat['vsize'] + 0xFFF) & ~0xFFF
     vars_ = page_end - 0xF0
     if vars_ < dat['va'] + dat['vsize']:
         raise NotCompatible('no free space at the end of .data')
-    a.update(CAVE=cave, LASTF=vars_, LASTT=vars_ + 4, EDGE=vars_ + 8)
+    a.update(CAVE=cave, LASTF=vars_, LASTT=vars_ + 4, EDGE=vars_ + 8, INIT=vars_ + 12,
+             TBP=find_import(data, 'winmm.dll', 'timeBeginPeriod'))
 
     # Sanity: the instruction at BACK must be the "next tick" code, Sleep must be imported.
     if data[va2f(a['BACK']):va2f(a['BACK']) + 10] != bytes.fromhex('8b4c241881c1803e0000'):
@@ -167,6 +210,21 @@ def apply(data, a, text):
     need = a['CAVE'] + len(cave) - text['va']           # make the loader map the cave
     if text['vsize'] < need:
         struct.pack_into('<I', out, text['header'] + 8, min(text['rawsize'], (need + 0xFF) & ~0xFF))
+    return bytes(out)
+
+
+def find_intro(data, patched=False):
+    sig = SIG_INTRO.replace('6A 00', 'EB 2E', 1) if patched else SIG_INTRO
+    rx, _ = compile_sig(sig)
+    hits = [m.start() for m in rx.finditer(data)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def apply_nointro(data):
+    o = find_intro(data)
+    if o is None:
+        raise NotCompatible('intro signature not found exactly once')
+    out = bytearray(data); out[o:o + 2] = INTRO_PATCH
     return bytes(out)
 
 
@@ -218,7 +276,10 @@ def main():
                 a, _ = analyze(data)
                 print('  compatible: YES')
                 for k, v in a.items(): print(f'  {k:7} 0x{v:08X}')
-                print(f'  sha256 after patching: {sha256(apply(data, a, _))}')
+                out = apply(data, a, _)
+                print(f'  sha256 after patching: {sha256(out)}')
+                try: print(f'  sha256 after patching + no intro: {sha256(apply_nointro(out))}')
+                except NotCompatible as e: print(f'  no-intro patch: not possible ({e})')
             except NotCompatible as e:
                 print(f'  compatible: NO ({e})')
             continue
@@ -233,13 +294,17 @@ def main():
                   f'  Re-run with --experimental to patch anyway, and please report the hash.')
             rc = 1; continue
         out = apply(data, a, text)
-        exp = KNOWN.get(h, (None, None))[1]
+        nointro = '--keep-intro' not in flags
+        if nointro:
+            try: out = apply_nointro(out)
+            except NotCompatible as e: print(f'{name}: intro skip not applied ({e})'); nointro = False
+        exp = KNOWN.get(h, (None, None, None))[2 if nointro else 1]
         if exp and sha256(out) != exp:
             print(f'{name}: internal error, result hash mismatch; not writing'); rc = 1; continue
         if not os.path.exists(p + '.orig'):
             shutil.copy2(p, p + '.orig')
         open(p, 'wb').write(out)
-        print(f'{name}: patched ({KNOWN[h][0] if h in KNOWN else "EXPERIMENTAL, unknown build"})')
+        print(f'{name}: patched{" + intro skipped" if nointro else ""} ({KNOWN[h][0] if h in KNOWN else "EXPERIMENTAL, unknown build"})')
     return rc
 
 
