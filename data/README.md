@@ -25,3 +25,5 @@ Rows with `st = -999` are markers (`# text`). Analyse with
 | `06_framelock_final_sse1_demo` | final patch from disk, SSE1 | **99.6 %** |
 | `07_framelock_race_and_restart` | quick race (Safari) driven with throttle + steering, pause → Restart, driven again (markers `drive1`, `restart1`, `drive2`) | 99.9 % / 99.8 % |
 | `08_stepper_alpha_probe` | original game, race stepper dumped every frame: `S+0x24` (alpha) is always 0 | 86.5 % |
+| `09_v1.1_no_intro_demo` | v1.1 patch from disk (fix + `timeBeginPeriod(1)` + intro skip), SSE2, boot to demo | **99.7 %** |
+| `10_v1.1_no_intro_sse1_demo` | same, SSE1 | **99.9 %** |
