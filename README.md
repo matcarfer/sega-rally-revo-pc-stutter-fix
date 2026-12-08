@@ -5,15 +5,15 @@ move smoothly at 60 fps again.
 
 ![In-race screenshot](docs/images/race.jpg)
 
-### ⬇️ [Download the patcher (Windows, single small .exe)](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/latest/download/SegaRallyRevo-StutterFix.exe)
+### ⬇️ [Download the patcher v1.1.0 (Windows, single small .exe)](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/download/v1.1.0/SegaRallyRevo-StutterFix-v1.1.0.exe)
 
-[Linux build](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/latest/download/SegaRallyRevo-StutterFix-linux) · [All releases](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases)
+[Linux build](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/download/v1.1.0/SegaRallyRevo-StutterFix-v1.1.0-linux) · [Latest release](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/latest) · [All releases](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases)
 
 ---
 
 ## How to use it
 
-1. Copy **`SegaRallyRevo-StutterFix.exe`** into the game folder, next to `SEGA Rally.exe`.
+1. Copy **`SegaRallyRevo-StutterFix-v1.1.0.exe`** (the file name carries its version) into the game folder, next to `SEGA Rally.exe`.
 2. Double-click it and pick an option:
    ```
    1) Install the stutter fix + skip the intro videos   (recommended)
@@ -31,7 +31,7 @@ move smoothly at 60 fps again.
 If you used version 1.0.x, run option 1 or 2 again to update.
 
 > On Linux (Wine / Proton / Lutris), run the `.exe` with the same Wine prefix, or use the
-> Linux build: `./SegaRallyRevo-StutterFix-linux "/path/to/game folder/SEGA Rally.exe"`.
+> Linux build: `./SegaRallyRevo-StutterFix-v1.1.0-linux "/path/to/game folder/SEGA Rally.exe"`.
 
 ## Which version of the game?
 
@@ -50,7 +50,7 @@ The patcher checks every file before touching it:
 - **Unknown file** (the original retail exe, another no-CD exe, a DRM-free release, …): the patcher still analyses it.
   If it is compatible, the patcher says so and does **not** patch it unless you ask for it with
   `--experimental`. Please [open an issue](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/issues)
-  with the hash (`SegaRallyRevo-StutterFix.exe --hash` prints it), so it can be tested and added.
+  with the hash (`SegaRallyRevo-StutterFix-v1.1.0.exe --hash` prints it), so it can be tested and added.
 - **Anything else:** the patcher refuses and changes nothing.
 
 | File (no-CD v4.060, **not retail**) | SHA-256 before patching | after option 1 (fix + no intro) | after option 2 (fix only) |

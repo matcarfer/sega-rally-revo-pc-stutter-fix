@@ -17,16 +17,24 @@ jobs:
         include:
           - os: windows-latest
             bin: srr-stutter-fix.exe
-            out: SegaRallyRevo-StutterFix.exe
+            suffix: .exe
           - os: ubuntu-latest
             bin: srr-stutter-fix
-            out: SegaRallyRevo-StutterFix-linux
+            suffix: -linux
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Version
+        # every file carries its version: SegaRallyRevo-StutterFix-v1.2.3.exe
+        run: |
+          v="v$(sed -n 's/^version = "\(.*\)"/\1/p' patcher/Cargo.toml | head -1)"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "$v" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match Cargo.toml version $v"; exit 1
+          fi
+          echo "OUT=SegaRallyRevo-StutterFix-$v${{ matrix.suffix }}" >> "$GITHUB_ENV"
       - name: Test
         working-directory: patcher
         run: cargo test --release
@@ -35,12 +43,12 @@ jobs:
         run: cargo build --release
       - name: Collect
         run: |
-          cp "patcher/target/release/${{ matrix.bin }}" "${{ matrix.out }}"
-          ls -l "${{ matrix.out }}"
+          cp "patcher/target/release/${{ matrix.bin }}" "$OUT"
+          ls -l "$OUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.out }}
-          path: ${{ matrix.out }}
+          name: ${{ env.OUT }}
+          path: ${{ env.OUT }}
 
   release:
     needs: build
@@ -54,8 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum SegaRallyRevo-StutterFix.exe SegaRallyRevo-StutterFix-linux > SHA256SUMS.txt
-          gh release create "${{ github.ref_name }}" \
-            SegaRallyRevo-StutterFix.exe SegaRallyRevo-StutterFix-linux SHA256SUMS.txt \
-            --repo "${{ github.repository }}" --title "Stutter Fix ${{ github.ref_name }}" \
-            --notes "Copy **SegaRallyRevo-StutterFix.exe** into the SEGA Rally Revo folder and double-click it. Run it again to undo. Details: README.md / TECHNICAL.md."
+          v="${{ github.ref_name }}"
+          exe="SegaRallyRevo-StutterFix-$v.exe"; lin="SegaRallyRevo-StutterFix-$v-linux"
+          sha256sum "$exe" "$lin" > "SHA256SUMS-$v.txt"
+          gh release create "$v" "$exe" "$lin" "SHA256SUMS-$v.txt" \
+            --repo "${{ github.repository }}" --title "Stutter Fix $v" \
+            --notes "Copy **$exe** into the SEGA Rally Revo folder and double-click it, then pick an option from the menu. Run it again to change or undo. Details: README.md / TECHNICAL.md."

@@ -9,7 +9,7 @@ to-do list.
 - **Windows test reports.** For each one, please include:
   - your GPU;
   - your refresh rate;
-  - the output of `SegaRallyRevo-StutterFix.exe --hash`;
+  - the output of `SegaRallyRevo-StutterFix-vX.Y.Z.exe --hash`;
   - whether races look smooth;
   - whether the first race after loading behaves differently from a restarted one.
 - **Unknown executables.** Open an issue with the hash and the output of
@@ -37,3 +37,11 @@ cargo build --release      # target/release/srr-stutter-fix(.exe)
 
 Releases are built by GitHub Actions when a `v*` tag is pushed
 ([`.github/workflows/release.yml`](.github/workflows/release.yml)).
+
+## Making a release (maintainers)
+
+1. Bump `version` in `patcher/Cargo.toml`.
+2. Update the versioned download links in `README.md` (every file name carries its version,
+   e.g. `SegaRallyRevo-StutterFix-v1.2.0.exe`).
+3. Commit, then tag `vX.Y.Z` (must equal the Cargo version) and push the tag. GitHub Actions
+   builds, tests and publishes the release with `SHA256SUMS-vX.Y.Z.txt`.
