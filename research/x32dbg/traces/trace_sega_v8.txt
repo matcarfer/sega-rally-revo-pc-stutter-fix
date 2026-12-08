@@ -1,0 +1,37 @@
+// === Trace Sega Rally Revo v8 (x32dbg): EndScene / Present ===
+// Use with the game stopped at the entry point (004AB977).
+// Clears saved breakpoints and creates log-only breakpoints (no pause, no fast resume).
+
+bpc
+
+// T: once per main-loop iteration (global clock, microseconds)
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]}"
+SetBreakpointFastResume 66a90a, 0
+
+// S: game state and frame counter within the state
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]}"
+SetBreakpointFastResume 5905be, 0
+
+// P: one vehicle physics tick
+bp 5ff0cf
+SetBreakpointCondition 5ff0cf, 0
+SetBreakpointLog 5ff0cf, "P"
+SetBreakpointFastResume 5ff0cf, 0
+
+// E: right after EndScene (microsecond clock already updated)
+bp 58c32d
+SetBreakpointCondition 58c32d, 0
+SetBreakpointLog 58c32d, "E us={u:[93d928]}"
+SetBreakpointFastResume 58c32d, 0
+
+// F: Present returned an error (only reached if eax != 0)
+bp 58c405
+SetBreakpointCondition 58c405, 0
+SetBreakpointLog 58c405, "PRESENT_FAIL eax={x:eax}"
+SetBreakpointFastResume 58c405, 0
+
+log "=== script v8 loaded ==="

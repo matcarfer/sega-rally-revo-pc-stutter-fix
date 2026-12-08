@@ -1,7 +1,9 @@
 # Earlier Windows investigation (x32dbg)
 
 Before the game ran on Linux, it was traced on Windows with x32dbg, using breakpoints that only
-log (no break, no fast resume). Two representative scripts are kept here:
+log (no break, no fast resume). Every script is in [`traces/`](traces/) (v2–v12, in the order they were written) and every raw
+x32dbg log in [`logs/`](logs/) (gzip; the Windows user name was replaced by `USER`). The two
+most representative scripts are also kept at the top level:
 - `trace_v9_loop.txt`: main-loop (`T`), state (`S`), physics-tick (`P`), EndScene (`E`),
   message-pump (`M`) and pre-state-function (`X`) probes, plus the in-memory ad-client gate patch.
 - `trace_v12_d3d_resources.txt`: logs D3D9 resource creation during races. It was **never run**

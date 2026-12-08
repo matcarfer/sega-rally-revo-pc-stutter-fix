@@ -89,9 +89,11 @@ The patch makes the game do **exactly one update per frame shown**.
 - **VSync must be on**, which is the game's default.
 - **Skipping the intro** removes the SEGA/developer logos and the intro movie; the game goes
   straight to the title screen. The attract demo still plays if you wait on the title screen.
-- Tested under Linux/Wine with DXVK. **Windows testing is in progress.** Version 1.0.x was
-  smooth on Windows with DXVK but still a bit uneven with the game's own Direct3D 9; version 1.1
-  raises the Windows timer resolution, which is the likely cause. Reports welcome.
+- **Windows: use it together with [DXVK](https://github.com/doitsujin/dxvk)** for now (copy DXVK's
+  32-bit `d3d9.dll` into the game folder). With DXVK it is confirmed smooth on Windows. With the
+  game's own Direct3D 9 it is still not smooth. That is being worked on: see
+  [HANDOFF.md](HANDOFF.md).
+- On Linux (Wine/Proton with DXVK) it is smooth.
 
 ## FAQ
 
@@ -114,7 +116,8 @@ not cover.
 
 [**TECHNICAL.md**](TECHNICAL.md) explains the whole investigation: how the game's timing works,
 how it was measured without a debugger, every failed attempt, and how the patch works down to
-the instruction. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
+the instruction. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help, and [HANDOFF.md](HANDOFF.md) is the
+current state of the work (native Direct3D 9 on Windows) for whoever picks it up.
 
 ## Support the project
 

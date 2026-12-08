@@ -1,0 +1,25 @@
+// === Trace Sega Rally Revo v4 (x32dbg): main loop / state machine ===
+// Use with the game stopped at the entry point (004AB977).
+// Clears saved breakpoints and creates 3 log-only ones (no pause, no fast resume).
+
+bpc
+
+// 1) Once per main-loop iteration, right after the global clock update (accumulated microseconds)
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]} hi={u:[93d92c]}"
+SetBreakpointFastResume 66a90a, 0
+
+// 2) Current game state (state machine) and frame counter within the state
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]} fn={x:edx}"
+SetBreakpointFastResume 5905be, 0
+
+// 3) Integer 16 ms gate (logged only when the gate opens)
+bp 66a947
+SetBreakpointCondition 66a947, 0
+SetBreakpointLog 66a947, "GATE elapsed_ms={u:eax}"
+SetBreakpointFastResume 66a947, 0
+
+log "=== script v4 loaded ==="

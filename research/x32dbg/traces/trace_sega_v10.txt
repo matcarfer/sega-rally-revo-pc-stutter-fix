@@ -1,0 +1,242 @@
+// === Trace Sega Rally Revo v10 (x32dbg): late effects + main-thread waits ===
+// Use with the game stopped at the entry point (004AB977). No patches: the game runs unmodified.
+// All breakpoints only log (break condition = 0, no fast resume).
+
+bpc
+
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]}"
+SetBreakpointFastResume 66a90a, 0
+
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]}"
+SetBreakpointFastResume 5905be, 0
+
+bp 58c32d
+SetBreakpointCondition 58c32d, 0
+SetBreakpointLog 58c32d, "E us={u:[93d928]}"
+SetBreakpointFastResume 58c32d, 0
+
+bp 58e7a0
+SetBreakpointCondition 58e7a0, 0
+SetBreakpointLog 58e7a0, "EFFECT name={s:eax} lib={u:[7e43a4]} us={u:[93d928]}"
+SetBreakpointFastResume 58e7a0, 0
+
+bp 58e7b2
+SetBreakpointCondition 58e7b2, 0
+SetBreakpointLog 58e7b2, "LATE_EFFECT name={s:edi} us={u:[93d928]}"
+SetBreakpointFastResume 58e7b2, 0
+
+bp 489bb5
+SetBreakpointCondition 489bb5, 0
+SetBreakpointLog 489bb5, "WS sleep 489bb5 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 489bb5, 0
+
+bp 489bbb
+SetBreakpointCondition 489bbb, 0
+SetBreakpointLog 489bbb, "WE sleep 489bb5 us={u:[93d928]}"
+SetBreakpointFastResume 489bbb, 0
+
+bp 4afce0
+SetBreakpointCondition 4afce0, 0
+SetBreakpointLog 4afce0, "WS sleep 4afce0 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 4afce0, 0
+
+bp 4afce6
+SetBreakpointCondition 4afce6, 0
+SetBreakpointLog 4afce6, "WE sleep 4afce0 us={u:[93d928]}"
+SetBreakpointFastResume 4afce6, 0
+
+bp 4afd28
+SetBreakpointCondition 4afd28, 0
+SetBreakpointLog 4afd28, "WS sleep 4afd28 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 4afd28, 0
+
+bp 4afd2e
+SetBreakpointCondition 4afd2e, 0
+SetBreakpointLog 4afd2e, "WE sleep 4afd28 us={u:[93d928]}"
+SetBreakpointFastResume 4afd2e, 0
+
+bp 4afd73
+SetBreakpointCondition 4afd73, 0
+SetBreakpointLog 4afd73, "WS sleep 4afd73 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 4afd73, 0
+
+bp 4afd79
+SetBreakpointCondition 4afd79, 0
+SetBreakpointLog 4afd79, "WE sleep 4afd73 us={u:[93d928]}"
+SetBreakpointFastResume 4afd79, 0
+
+bp 4afdc3
+SetBreakpointCondition 4afdc3, 0
+SetBreakpointLog 4afdc3, "WS sleep 4afdc3 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 4afdc3, 0
+
+bp 4afdc9
+SetBreakpointCondition 4afdc9, 0
+SetBreakpointLog 4afdc9, "WE sleep 4afdc3 us={u:[93d928]}"
+SetBreakpointFastResume 4afdc9, 0
+
+bp 55639b
+SetBreakpointCondition 55639b, 0
+SetBreakpointLog 55639b, "WS sleep 55639b ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 55639b, 0
+
+bp 5563a1
+SetBreakpointCondition 5563a1, 0
+SetBreakpointLog 5563a1, "WE sleep 55639b us={u:[93d928]}"
+SetBreakpointFastResume 5563a1, 0
+
+bp 57f132
+SetBreakpointCondition 57f132, 0
+SetBreakpointLog 57f132, "WS sleep 57f132 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 57f132, 0
+
+bp 57f138
+SetBreakpointCondition 57f138, 0
+SetBreakpointLog 57f138, "WE sleep 57f132 us={u:[93d928]}"
+SetBreakpointFastResume 57f138, 0
+
+bp 57f345
+SetBreakpointCondition 57f345, 0
+SetBreakpointLog 57f345, "WS sleep 57f345 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 57f345, 0
+
+bp 57f34b
+SetBreakpointCondition 57f34b, 0
+SetBreakpointLog 57f34b, "WE sleep 57f345 us={u:[93d928]}"
+SetBreakpointFastResume 57f34b, 0
+
+bp 582f92
+SetBreakpointCondition 582f92, 0
+SetBreakpointLog 582f92, "WS sleep 582f92 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 582f92, 0
+
+bp 582f98
+SetBreakpointCondition 582f98, 0
+SetBreakpointLog 582f98, "WE sleep 582f92 us={u:[93d928]}"
+SetBreakpointFastResume 582f98, 0
+
+bp 584731
+SetBreakpointCondition 584731, 0
+SetBreakpointLog 584731, "WS sleep 584731 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 584731, 0
+
+bp 584737
+SetBreakpointCondition 584737, 0
+SetBreakpointLog 584737, "WE sleep 584731 us={u:[93d928]}"
+SetBreakpointFastResume 584737, 0
+
+bp 584951
+SetBreakpointCondition 584951, 0
+SetBreakpointLog 584951, "WS sleep 584951 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 584951, 0
+
+bp 584957
+SetBreakpointCondition 584957, 0
+SetBreakpointLog 584957, "WE sleep 584951 us={u:[93d928]}"
+SetBreakpointFastResume 584957, 0
+
+bp 584b82
+SetBreakpointCondition 584b82, 0
+SetBreakpointLog 584b82, "WS sleep 584b82 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 584b82, 0
+
+bp 584b88
+SetBreakpointCondition 584b88, 0
+SetBreakpointLog 584b88, "WE sleep 584b82 us={u:[93d928]}"
+SetBreakpointFastResume 584b88, 0
+
+bp 58c263
+SetBreakpointCondition 58c263, 0
+SetBreakpointLog 58c263, "WS sleep 58c263 ms={d:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 58c263, 0
+
+bp 58c269
+SetBreakpointCondition 58c269, 0
+SetBreakpointLog 58c269, "WE sleep 58c263 us={u:[93d928]}"
+SetBreakpointFastResume 58c269, 0
+
+bp 489b19
+SetBreakpointCondition 489b19, 0
+SetBreakpointLog 489b19, "WS wait 489b19 timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 489b19, 0
+
+bp 489b1f
+SetBreakpointCondition 489b1f, 0
+SetBreakpointLog 489b1f, "WE wait 489b19 us={u:[93d928]}"
+SetBreakpointFastResume 489b1f, 0
+
+bp 4c8f87
+SetBreakpointCondition 4c8f87, 0
+SetBreakpointLog 4c8f87, "WS wait 4c8f87 timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 4c8f87, 0
+
+bp 4c8f8d
+SetBreakpointCondition 4c8f8d, 0
+SetBreakpointLog 4c8f8d, "WE wait 4c8f87 us={u:[93d928]}"
+SetBreakpointFastResume 4c8f8d, 0
+
+bp 4daf29
+SetBreakpointCondition 4daf29, 0
+SetBreakpointLog 4daf29, "WS wait 4daf29 timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 4daf29, 0
+
+bp 4daf2f
+SetBreakpointCondition 4daf2f, 0
+SetBreakpointLog 4daf2f, "WE wait 4daf29 us={u:[93d928]}"
+SetBreakpointFastResume 4daf2f, 0
+
+bp 4db693
+SetBreakpointCondition 4db693, 0
+SetBreakpointLog 4db693, "WS wait 4db693 timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 4db693, 0
+
+bp 4db699
+SetBreakpointCondition 4db699, 0
+SetBreakpointLog 4db699, "WE wait 4db693 us={u:[93d928]}"
+SetBreakpointFastResume 4db699, 0
+
+bp 584747
+SetBreakpointCondition 584747, 0
+SetBreakpointLog 584747, "WS wait 584747 timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 584747, 0
+
+bp 58474d
+SetBreakpointCondition 58474d, 0
+SetBreakpointLog 58474d, "WE wait 584747 us={u:[93d928]}"
+SetBreakpointFastResume 58474d, 0
+
+bp 58483c
+SetBreakpointCondition 58483c, 0
+SetBreakpointLog 58483c, "WS wait 58483c timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 58483c, 0
+
+bp 584842
+SetBreakpointCondition 584842, 0
+SetBreakpointLog 584842, "WE wait 58483c us={u:[93d928]}"
+SetBreakpointFastResume 584842, 0
+
+bp 673015
+SetBreakpointCondition 673015, 0
+SetBreakpointLog 673015, "WS wait 673015 timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 673015, 0
+
+bp 67301b
+SetBreakpointCondition 67301b, 0
+SetBreakpointLog 67301b, "WE wait 673015 us={u:[93d928]}"
+SetBreakpointFastResume 67301b, 0
+
+bp 67306e
+SetBreakpointCondition 67306e, 0
+SetBreakpointLog 67306e, "WS wait 67306e timeout={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 67306e, 0
+
+bp 673074
+SetBreakpointCondition 673074, 0
+SetBreakpointLog 673074, "WE wait 67306e us={u:[93d928]}"
+SetBreakpointFastResume 673074, 0
+
+log "=== script v10 loaded ==="

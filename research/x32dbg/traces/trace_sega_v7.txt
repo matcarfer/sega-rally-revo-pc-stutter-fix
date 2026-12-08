@@ -1,0 +1,48 @@
+// === Trace Sega Rally Revo v7 (x32dbg): 16 ms clock thread ===
+// Use with the game stopped at the entry point (004AB977).
+// Clears saved breakpoints and creates log-only breakpoints (no pause, no fast resume).
+
+bpc
+
+// T: once per main-loop iteration (global clock, microseconds)
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]}"
+SetBreakpointFastResume 66a90a, 0
+
+// S: game state and frame counter within the state
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]}"
+SetBreakpointFastResume 5905be, 0
+
+// P: one vehicle physics tick
+bp 5ff0cf
+SetBreakpointCondition 5ff0cf, 0
+SetBreakpointLog 5ff0cf, "P"
+SetBreakpointFastResume 5ff0cf, 0
+
+// W: the clock thread woke from a Sleep(4) (microseconds right after)
+bp 592c34
+SetBreakpointCondition 592c34, 0
+SetBreakpointLog 592c34, "W us={u:[93d928]}"
+SetBreakpointFastResume 592c34, 0
+
+// C: the clock thread adds 16 ms to the game time
+bp 592c73
+SetBreakpointCondition 592c73, 0
+SetBreakpointLog 592c73, "C us={u:[93d928]} ms={u:[9540d8]}"
+SetBreakpointFastResume 592c73, 0
+
+// Windows timer resolution (through the game's IAT)
+bp [6832e4]
+SetBreakpointCondition [6832e4], 0
+SetBreakpointLog [6832e4], "timeBeginPeriod({d:[esp+4]}) ret={x:[esp]}"
+SetBreakpointFastResume [6832e4], 0
+
+bp [6832dc]
+SetBreakpointCondition [6832dc], 0
+SetBreakpointLog [6832dc], "timeEndPeriod({d:[esp+4]}) ret={x:[esp]}"
+SetBreakpointFastResume [6832dc], 0
+
+log "=== script v7 loaded ==="

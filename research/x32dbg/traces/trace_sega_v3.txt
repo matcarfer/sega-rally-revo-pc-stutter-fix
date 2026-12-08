@@ -1,0 +1,42 @@
+// === Trace Sega Rally Revo v3 (x32dbg) ===
+// Use with the game stopped at the entry point (004AB977).
+// Clears breakpoints saved by earlier sessions and recreates them without fast resume.
+
+bpc
+
+bp [6832e4]
+SetBreakpointCondition [6832e4], 0
+SetBreakpointLog [6832e4], "timeBeginPeriod({d:[esp+4]}) ret={x:[esp]}"
+SetBreakpointFastResume [6832e4], 0
+
+bp [6832dc]
+SetBreakpointCondition [6832dc], 0
+SetBreakpointLog [6832dc], "timeEndPeriod({d:[esp+4]}) ret={x:[esp]}"
+SetBreakpointFastResume [6832dc], 0
+
+bp 489bb0
+SetBreakpointCondition 489bb0, 0
+SetBreakpointLog 489bb0, "Sleep({d:[esp+4]}) ret={x:[esp]}"
+SetBreakpointFastResume 489bb0, 0
+
+bp 489b70
+SetBreakpointCondition 489b70, 0
+SetBreakpointLog 489b70, "ELAPSED ret={x:[esp]} a={x:[esp+4]},{x:[esp+8]} b={x:[esp+c]},{x:[esp+10]}"
+SetBreakpointFastResume 489b70, 0
+
+bp 58bdea
+SetBreakpointCondition 58bdea, 0
+SetBreakpointLog 58bdea, "CreateDevice#1 W={d:[7e4194]} H={d:[7e4198]} fmt={x:[7e419c]} bb={d:[7e41a0]} swap={d:[7e41ac]} windowed={d:[7e41b4]} flags={x:[7e41c0]} hz={d:[7e41c4]} interval={x:[7e41c8]}"
+SetBreakpointFastResume 58bdea, 0
+
+bp 58be17
+SetBreakpointCondition 58be17, 0
+SetBreakpointLog 58be17, "CreateDevice#2 (reintento) interval={x:[7e41c8]} hz={d:[7e41c4]}"
+SetBreakpointFastResume 58be17, 0
+
+bp 58be43
+SetBreakpointCondition 58be43, 0
+SetBreakpointLog 58be43, "CreateDevice#3 (reintento) interval={x:[7e41c8]} hz={d:[7e41c4]}"
+SetBreakpointFastResume 58be43, 0
+
+log "=== script v3 loaded ==="

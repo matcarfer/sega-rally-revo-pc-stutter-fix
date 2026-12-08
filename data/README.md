@@ -27,3 +27,13 @@ Rows with `st = -999` are markers (`# text`). Analyse with
 | `08_stepper_alpha_probe` | original game, race stepper dumped every frame: `S+0x24` (alpha) is always 0 | 86.5 % |
 | `09_v1.1_no_intro_demo` | v1.1 patch from disk (fix + `timeBeginPeriod(1)` + intro skip), SSE2, boot to demo | **99.7 %** |
 | `10_v1.1_no_intro_sse1_demo` | same, SSE1 | **99.9 %** |
+
+## `raw/`
+
+Every capture taken during the investigation, unedited:
+- `linux_orig_*`: the unpatched game.
+- `linux_fix_*`: patch experiments, in chronological order of the work described in
+  TECHNICAL.md.
+
+Some files contain several experiments applied live, separated by markers. `linux_fix_alpha1`
+has 10 extra stepper dwords per row (`srctl.py watch`).

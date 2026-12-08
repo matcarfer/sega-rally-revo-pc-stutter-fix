@@ -1,0 +1,47 @@
+// === Trace Sega Rally Revo v9 (x32dbg): TEST with the 16 ms gate disabled ===
+// Use with the game stopped at the entry point (004AB977).
+// IN-MEMORY patch (the exe is not modified): 'jbe' (76) -> 'jmp' (EB) at 0x66A945,
+// so function 0x66A900 never runs the gated work (ad-client Tick + 2 functions).
+
+bpc
+
+memset 66a945, 0xEB, 1
+log "bytes en 66A945 (parcheado=6A21EB / original=6A2176): {x:[66a945]}"
+
+// T: once per main-loop iteration (global clock, microseconds)
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]}"
+SetBreakpointFastResume 66a90a, 0
+
+// S: game state and frame counter within the state
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]}"
+SetBreakpointFastResume 5905be, 0
+
+// P: one vehicle physics tick
+bp 5ff0cf
+SetBreakpointCondition 5ff0cf, 0
+SetBreakpointLog 5ff0cf, "P"
+SetBreakpointFastResume 5ff0cf, 0
+
+// E: right after EndScene
+bp 58c32d
+SetBreakpointCondition 58c32d, 0
+SetBreakpointLog 58c32d, "E us={u:[93d928]}"
+SetBreakpointFastResume 58c32d, 0
+
+// M: Windows message processing finished
+bp 556329
+SetBreakpointCondition 556329, 0
+SetBreakpointLog 556329, "M us={u:[93d928]}"
+SetBreakpointFastResume 556329, 0
+
+// X: right before calling the state function
+bp 55637f
+SetBreakpointCondition 55637f, 0
+SetBreakpointLog 55637f, "X us={u:[93d928]}"
+SetBreakpointFastResume 55637f, 0
+
+log "=== script v9 loaded (gate DISABLED) ==="

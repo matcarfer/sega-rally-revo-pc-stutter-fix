@@ -1,0 +1,222 @@
+// === Trace Sega Rally Revo v11 (x32dbg): file operations during the race ===
+// Use with the game stopped at the entry point (004AB977). No patches.
+// All breakpoints only log (break condition = 0, no fast resume).
+
+bpc
+
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]}"
+SetBreakpointFastResume 66a90a, 0
+
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]}"
+SetBreakpointFastResume 5905be, 0
+
+bp 58c32d
+SetBreakpointCondition 58c32d, 0
+SetBreakpointLog 58c32d, "E us={u:[93d928]}"
+SetBreakpointFastResume 58c32d, 0
+
+bp 4c0581
+SetBreakpointCondition 4c0581, 0
+SetBreakpointLog 4c0581, "IO CreateFileA 4c0581 {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 4c0581, 0
+
+bp 4c0587
+SetBreakpointCondition 4c0587, 0
+SetBreakpointLog 4c0587, "IOE CreateFileA 4c0581 us={u:[93d928]}"
+SetBreakpointFastResume 4c0587, 0
+
+bp 4c48a3
+SetBreakpointCondition 4c48a3, 0
+SetBreakpointLog 4c48a3, "IO CreateFileA 4c48a3 {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 4c48a3, 0
+
+bp 4c48a9
+SetBreakpointCondition 4c48a9, 0
+SetBreakpointLog 4c48a9, "IOE CreateFileA 4c48a3 us={u:[93d928]}"
+SetBreakpointFastResume 4c48a9, 0
+
+bp 579f41
+SetBreakpointCondition 579f41, 0
+SetBreakpointLog 579f41, "IO CreateFileA 579f41 {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 579f41, 0
+
+bp 579f47
+SetBreakpointCondition 579f47, 0
+SetBreakpointLog 579f47, "IOE CreateFileA 579f41 us={u:[93d928]}"
+SetBreakpointFastResume 579f47, 0
+
+bp 57a31d
+SetBreakpointCondition 57a31d, 0
+SetBreakpointLog 57a31d, "IO CreateFileA 57a31d {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 57a31d, 0
+
+bp 57a323
+SetBreakpointCondition 57a323, 0
+SetBreakpointLog 57a323, "IOE CreateFileA 57a31d us={u:[93d928]}"
+SetBreakpointFastResume 57a323, 0
+
+bp 57f867
+SetBreakpointCondition 57f867, 0
+SetBreakpointLog 57f867, "IO CreateFileA 57f867 {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 57f867, 0
+
+bp 57f86d
+SetBreakpointCondition 57f86d, 0
+SetBreakpointLog 57f86d, "IOE CreateFileA 57f867 us={u:[93d928]}"
+SetBreakpointFastResume 57f86d, 0
+
+bp 584c65
+SetBreakpointCondition 584c65, 0
+SetBreakpointLog 584c65, "IO CreateFileA 584c65 {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 584c65, 0
+
+bp 584c6b
+SetBreakpointCondition 584c6b, 0
+SetBreakpointLog 584c6b, "IOE CreateFileA 584c65 us={u:[93d928]}"
+SetBreakpointFastResume 584c6b, 0
+
+bp 584cd5
+SetBreakpointCondition 584cd5, 0
+SetBreakpointLog 584cd5, "IO CreateFileA 584cd5 {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 584cd5, 0
+
+bp 584cdb
+SetBreakpointCondition 584cdb, 0
+SetBreakpointLog 584cdb, "IOE CreateFileA 584cd5 us={u:[93d928]}"
+SetBreakpointFastResume 584cdb, 0
+
+bp 587453
+SetBreakpointCondition 587453, 0
+SetBreakpointLog 587453, "IO CreateFileA 587453 {s:[esp]} us={u:[93d928]}"
+SetBreakpointFastResume 587453, 0
+
+bp 587459
+SetBreakpointCondition 587459, 0
+SetBreakpointLog 587459, "IOE CreateFileA 587453 us={u:[93d928]}"
+SetBreakpointFastResume 587459, 0
+
+bp 4bcc90
+SetBreakpointCondition 4bcc90, 0
+SetBreakpointLog 4bcc90, "IO ReadFile 4bcc90 n={u:[esp+8]} us={u:[93d928]}"
+SetBreakpointFastResume 4bcc90, 0
+
+bp 4bcc96
+SetBreakpointCondition 4bcc96, 0
+SetBreakpointLog 4bcc96, "IOE ReadFile 4bcc90 us={u:[93d928]}"
+SetBreakpointFastResume 4bcc96, 0
+
+bp 4bcd48
+SetBreakpointCondition 4bcd48, 0
+SetBreakpointLog 4bcd48, "IO ReadFile 4bcd48 n={u:[esp+8]} us={u:[93d928]}"
+SetBreakpointFastResume 4bcd48, 0
+
+bp 4bcd4e
+SetBreakpointCondition 4bcd4e, 0
+SetBreakpointLog 4bcd4e, "IOE ReadFile 4bcd48 us={u:[93d928]}"
+SetBreakpointFastResume 4bcd4e, 0
+
+bp 4bcf74
+SetBreakpointCondition 4bcf74, 0
+SetBreakpointLog 4bcf74, "IO ReadFile 4bcf74 n={u:[esp+8]} us={u:[93d928]}"
+SetBreakpointFastResume 4bcf74, 0
+
+bp 4bcf7a
+SetBreakpointCondition 4bcf7a, 0
+SetBreakpointLog 4bcf7a, "IOE ReadFile 4bcf74 us={u:[93d928]}"
+SetBreakpointFastResume 4bcf7a, 0
+
+bp 57a17b
+SetBreakpointCondition 57a17b, 0
+SetBreakpointLog 57a17b, "IO ReadFile 57a17b n={u:[esp+8]} us={u:[93d928]}"
+SetBreakpointFastResume 57a17b, 0
+
+bp 57a181
+SetBreakpointCondition 57a181, 0
+SetBreakpointLog 57a181, "IOE ReadFile 57a17b us={u:[93d928]}"
+SetBreakpointFastResume 57a181, 0
+
+bp 57f766
+SetBreakpointCondition 57f766, 0
+SetBreakpointLog 57f766, "IO ReadFile 57f766 n={u:[esp+8]} us={u:[93d928]}"
+SetBreakpointFastResume 57f766, 0
+
+bp 57f76c
+SetBreakpointCondition 57f76c, 0
+SetBreakpointLog 57f76c, "IOE ReadFile 57f766 us={u:[93d928]}"
+SetBreakpointFastResume 57f76c, 0
+
+bp 584c0e
+SetBreakpointCondition 584c0e, 0
+SetBreakpointLog 584c0e, "IO ReadFile 584c0e n={u:[esp+8]} us={u:[93d928]}"
+SetBreakpointFastResume 584c0e, 0
+
+bp 584c14
+SetBreakpointCondition 584c14, 0
+SetBreakpointLog 584c14, "IOE ReadFile 584c0e us={u:[93d928]}"
+SetBreakpointFastResume 584c14, 0
+
+bp 584c84
+SetBreakpointCondition 584c84, 0
+SetBreakpointLog 584c84, "IO ReadFile 584c84 n={u:[esp+8]} us={u:[93d928]}"
+SetBreakpointFastResume 584c84, 0
+
+bp 584c8a
+SetBreakpointCondition 584c8a, 0
+SetBreakpointLog 584c8a, "IOE ReadFile 584c84 us={u:[93d928]}"
+SetBreakpointFastResume 584c8a, 0
+
+bp 4bd180
+SetBreakpointCondition 4bd180, 0
+SetBreakpointLog 4bd180, "IO SetFilePointer 4bd180 off={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 4bd180, 0
+
+bp 4bd186
+SetBreakpointCondition 4bd186, 0
+SetBreakpointLog 4bd186, "IOE SetFilePointer 4bd180 us={u:[93d928]}"
+SetBreakpointFastResume 4bd186, 0
+
+bp 4bebbe
+SetBreakpointCondition 4bebbe, 0
+SetBreakpointLog 4bebbe, "IO SetFilePointer 4bebbe off={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 4bebbe, 0
+
+bp 4bebc4
+SetBreakpointCondition 4bebc4, 0
+SetBreakpointLog 4bebc4, "IOE SetFilePointer 4bebbe us={u:[93d928]}"
+SetBreakpointFastResume 4bebc4, 0
+
+bp 57a007
+SetBreakpointCondition 57a007, 0
+SetBreakpointLog 57a007, "IO SetFilePointer 57a007 off={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 57a007, 0
+
+bp 57a00d
+SetBreakpointCondition 57a00d, 0
+SetBreakpointLog 57a00d, "IOE SetFilePointer 57a007 us={u:[93d928]}"
+SetBreakpointFastResume 57a00d, 0
+
+bp 57f723
+SetBreakpointCondition 57f723, 0
+SetBreakpointLog 57f723, "IO SetFilePointer 57f723 off={d:[esp+4]} us={u:[93d928]}"
+SetBreakpointFastResume 57f723, 0
+
+bp 57f729
+SetBreakpointCondition 57f729, 0
+SetBreakpointLog 57f729, "IOE SetFilePointer 57f723 us={u:[93d928]}"
+SetBreakpointFastResume 57f729, 0
+
+bp 579db6
+SetBreakpointCondition 579db6, 0
+SetBreakpointLog 579db6, "IO GetFileSize 579db6  us={u:[93d928]}"
+SetBreakpointFastResume 579db6, 0
+
+bp 579dbc
+SetBreakpointCondition 579dbc, 0
+SetBreakpointLog 579dbc, "IOE GetFileSize 579db6 us={u:[93d928]}"
+SetBreakpointFastResume 579dbc, 0
+
+log "=== script v11 loaded ==="

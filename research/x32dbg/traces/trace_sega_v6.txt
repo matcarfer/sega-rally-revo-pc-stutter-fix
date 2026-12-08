@@ -1,0 +1,25 @@
+// === Trace Sega Rally Revo v6 (x32dbg): who calls the physics ===
+// Use with the game stopped at the entry point (004AB977).
+// Clears saved breakpoints and creates 3 log-only ones (no pause, no fast resume).
+
+bpc
+
+// T: once per loop iteration, right after the global clock update (microseconds)
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]} hi={u:[93d92c]}"
+SetBreakpointFastResume 66a90a, 0
+
+// S: current game state and frame counter within the state
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]}"
+SetBreakpointFastResume 5905be, 0
+
+// P: one physics tick of a vehicle (Dpos x 62.5 = speed with a 16 ms step)
+bp 5ff0cf
+SetBreakpointCondition 5ff0cf, 0
+SetBreakpointLog 5ff0cf, "P veh={x:ebx} r1={x:[ebp+4]} r2={x:[[ebp]+4]} r3={x:[[[ebp]]+4]} r4={x:[[[[ebp]]]+4]}"
+SetBreakpointFastResume 5ff0cf, 0
+
+log "=== script v6 loaded ==="
