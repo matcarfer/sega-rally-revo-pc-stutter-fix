@@ -2,7 +2,8 @@
 //! HKLM\SOFTWARE\Sega\SEGA Rally (32-bit view, i.e. WOW6432Node on 64-bit Windows):
 //!   installdir = game folder (used by the launcher), sku = Europe, language = <name>.
 //! The game reads "language" (case-insensitive: German, Italian, French, Spanish, Russian, Polish,
-//! Czech; anything else = English) and "sku".
+//! Czech; anything else = English) and "sku" (0x57C980 / 0x666170 in SEGA Rally.exe); the launcher
+//! reads "language". These three values are everything the game uses from the registry.
 
 pub const LANGUAGES: [&str; 8] = ["English", "French", "German", "Italian", "Spanish", "Russian", "Polish", "Czech"];
 pub const SKU: &str = "Europe";
@@ -64,8 +65,25 @@ mod win {
 }
 
 /// Current "language" value, if any.
+pub fn current_language() -> Option<String> { read_value("language") }
+
+/// Language to write: the current one if valid, otherwise English (the default).
+pub fn language_or_default() -> &'static str {
+    current_language()
+        .and_then(|c| LANGUAGES.iter().find(|l| l.eq_ignore_ascii_case(c.trim())).copied())
+        .unwrap_or(LANGUAGES[0])
+}
+
+/// True if the three values are already exactly what we would write.
+pub fn is_set(installdir: &str, language: &str) -> bool {
+    read_value("installdir").is_some_and(|v| v.eq_ignore_ascii_case(installdir))
+        && read_value("sku").as_deref() == Some(SKU)
+        && read_value("language").as_deref() == Some(language)
+}
+
+/// A REG_SZ value of HKLM\SOFTWARE\Sega\SEGA Rally (32-bit view).
 #[cfg(windows)]
-pub fn current_language() -> Option<String> {
+pub fn read_value(name: &str) -> Option<String> {
     use win::*;
     unsafe {
         let mut k: Hkey = 0;
@@ -73,10 +91,10 @@ pub fn current_language() -> Option<String> {
                          KEY_QUERY_VALUE | KEY_WOW64_32KEY, &mut k) != 0 {
             return None;
         }
-        let mut buf = [0u16; 128];
+        let mut buf = [0u16; 1024];
         let mut len = (buf.len() * 2) as u32;
         let mut typ = 0u32;
-        let r = RegQueryValueExW(k, wide("language").as_ptr(), std::ptr::null_mut(), &mut typ,
+        let r = RegQueryValueExW(k, wide(name).as_ptr(), std::ptr::null_mut(), &mut typ,
                                  buf.as_mut_ptr() as *mut u8, &mut len);
         RegCloseKey(k);
         if r != 0 || typ != REG_SZ { return None; }
@@ -86,7 +104,7 @@ pub fn current_language() -> Option<String> {
 }
 
 #[cfg(not(windows))]
-pub fn current_language() -> Option<String> { None }
+pub fn read_value(_name: &str) -> Option<String> { None }
 
 /// Write the three values. Err(5) = access denied (needs administrator rights).
 #[cfg(windows)]

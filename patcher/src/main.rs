@@ -3,14 +3,15 @@
 //!
 //! Double-click it inside the game folder (or drag the game .exe files onto it) and pick an option:
 //!   1) stutter fix + skip the intro videos   2) stutter fix only
-//!   3) game language / registry settings     4) restore the original files
+//!   3) game language (default English)       4) restore the original files
+//! Options 1 and 2 also write the game's registry keys (like "SEGA Rally.reg").
 //!
 //! The game runs all its logic on a clock thread that ticks every 16 ms (62.5 Hz) regardless of the
 //! display, and the renderer does not interpolate, so on a 60 Hz screen ~1 frame in 9 shows 0 or 2
 //! simulation steps (judder). The patch makes the clock thread tick once per rendered frame.
 //! See engine.rs (and tools/srpatch.py, the readable reference) for how the patch is built.
 //!
-//! Command line: srr-stutter-fix [--fix] [--keep-intro] [--restore] [--language NAME]
+//! Command line: srr-stutter-fix [--fix] [--keep-intro] [--no-registry] [--restore] [--language NAME]
 //!               [--experimental] [--hash] [--no-pause] [FILE.exe ...]
 
 mod engine;
@@ -165,16 +166,40 @@ fn set_registry(dir: &str, lang: &str) -> Result<String, String> {
     }
 }
 
+/// Make sure the game's registry keys exist (like "SEGA Rally.reg"): installdir = game folder,
+/// sku = Europe, language = the current one if valid, otherwise English. No-op if already set.
+fn ensure_registry(dir: &str) -> Option<Result<String, String>> {
+    if !cfg!(windows) { return None; }
+    let lang = registry::language_or_default();
+    if registry::is_set(dir, lang) {
+        return Some(Ok(format!("Registry: already set (language = {lang}, sku = {})", registry::SKU)));
+    }
+    Some(set_registry(dir, lang))
+}
+
 fn pick_language() -> Option<&'static str> {
     let cur = registry::current_language();
-    println!();
     println!("  Game language (current: {}):", cur.as_deref().unwrap_or("not set"));
     for (i, l) in registry::LANGUAGES.iter().enumerate() {
-        println!("    {}) {l}", i + 1);
+        println!("    {}) {l}{}", i + 1, if i == 0 { "   (default)" } else { "" });
     }
-    let a = ask("  Choose 1-8 (Enter = cancel): ");
+    let a = ask("  Choose 1-8 (Enter = English, 0 = cancel): ");
+    if a.is_empty() { return Some(registry::LANGUAGES[0]); }
     let i: usize = a.parse().ok()?;
     registry::LANGUAGES.get(i.checked_sub(1)?).copied()
+}
+
+fn banner() {
+    println!("SEGA Rally Revo - Stutter Fix v{VERSION}");
+    println!("by matcarfer - https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix");
+    println!();
+}
+
+fn clear_screen() {
+    #[cfg(windows)]
+    { let _ = std::process::Command::new("cmd").args(["/c", "cls"]).status(); }
+    #[cfg(not(windows))]
+    { print!("\x1b[2J\x1b[H"); io::stdout().flush().ok(); }
 }
 
 fn print_results(results: Vec<Result<String, String>>) -> bool {
@@ -200,13 +225,11 @@ fn main() {
         .filter(|(i, a)| !a.starts_with("--") && !(*i > 0 && matches!(args[i - 1].as_str(), "--language" | "--dir")))
         .map(|(_, a)| PathBuf::from(a)).collect();
 
-    println!("SEGA Rally Revo - Stutter Fix v{VERSION}");
-    println!("by matcarfer - https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix");
-    println!();
+    banner();
 
     if flag("--help") || flag("-h") {
         println!("Usage: run it in the game folder and pick an option, or:");
-        println!("  srr-stutter-fix --fix [--keep-intro] [--experimental] [FILE.exe ...]");
+        println!("  srr-stutter-fix --fix [--keep-intro] [--no-registry] [--experimental] [FILE.exe ...]");
         println!("  srr-stutter-fix --restore [FILE.exe ...]");
         println!("  srr-stutter-fix --language English|French|German|Italian|Spanish|Russian|Polish|Czech [--dir GAMEDIR]");
         println!("  srr-stutter-fix --hash [FILE.exe ...]");
@@ -239,7 +262,11 @@ fn main() {
         failed = true;
     } else if flag("--fix") {
         let keep = flag("--keep-intro");
-        failed = print_results(targets.iter().map(|p| fix(p, !keep, experimental)).collect());
+        let mut r: Vec<_> = targets.iter().map(|p| fix(p, !keep, experimental)).collect();
+        if r.iter().all(|x| x.is_ok()) && !flag("--no-registry") {
+            r.extend(ensure_registry(&game_dir(&targets)));
+        }
+        failed = print_results(r);
     } else if flag("--restore") {
         failed = print_results(targets.iter().map(|p| restore(p)).collect());
     } else {
@@ -248,19 +275,29 @@ fn main() {
             println!("Game folder: {}", game_dir(&targets).trim_end_matches('\\'));
             for p in &targets { println!("  {:<22} {}", file_name(p), status(p)); }
             if cfg!(windows) {
-                println!("  {:<22} {}", "Language (registry)", registry::current_language().as_deref().unwrap_or("not set"));
+                println!("  {:<22} {}", "Language (registry)", registry::current_language().unwrap_or_else(|| "not set (English will be used)".into()));
             }
             println!();
             println!("  1) Install the stutter fix + skip the intro videos   (recommended)");
             println!("  2) Install the stutter fix, keep the intro videos");
-            println!("  3) Choose the game language (writes the registry like \"SEGA Rally.reg\")");
+            println!("  3) Change the game language (default: English)");
             println!("  4) Restore the original files");
             println!("  0) Exit");
-            let choice = ask("Choose an option: ");
             println!();
+            println!("  Options 1 and 2 also set the game's registry keys, like \"SEGA Rally.reg\"");
+            println!("  (install folder, region, language; English unless another language is set).");
+            println!();
+            let choice = ask("Choose an option: ");
+            if matches!(choice.as_str(), "0" | "" | "q") { break; }
+            clear_screen();
+            banner();
             match choice.as_str() {
                 "1" | "2" => {
-                    failed = print_results(targets.iter().map(|p| fix(p, choice == "1", experimental)).collect());
+                    let mut r: Vec<_> = targets.iter().map(|p| fix(p, choice == "1", experimental)).collect();
+                    if r.iter().all(|x| x.is_ok()) {
+                        r.extend(ensure_registry(&game_dir(&targets)));
+                    }
+                    failed = print_results(r);
                     if !failed {
                         println!("\n  Done. Play with VSync on at 60 Hz (or 120 Hz). Run this program again to change or undo.");
                     }
@@ -273,10 +310,10 @@ fn main() {
                     }
                 }
                 "4" => failed = print_results(targets.iter().map(|p| restore(p)).collect()),
-                "0" | "" | "q" => break,
-                _ => { println!("  Unknown option."); }
+                _ => { println!("  Unknown option \"{choice}\"."); }
             }
             println!();
+            println!("------------------------------------------------------------------------------");
         }
         return;
     }

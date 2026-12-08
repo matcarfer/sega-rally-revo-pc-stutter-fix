@@ -217,9 +217,11 @@ step per frame.
 The game reads `HKLM\SOFTWARE\SEGA\SEGA Rally` (32-bit view, `WOW6432Node` on 64-bit Windows):
 `language` at `0x57C980` (compared case-insensitively against `GERMAN`, `ITALIAN`, `FRENCH`,
 `SPANISH`, `RUSSIAN`, `POLISH`, `CZECH`; anything else is English) and `sku` at `0x666170`.
-The `SEGA Rally.reg` file shipped with the game also sets `installdir`. Option 3 of the patcher
-writes these three values (`sku` = `Europe`, `installdir` = the game folder), elevating through
-UAC when needed.
+The launcher reads `language` too. The `SEGA Rally.reg` file shipped with the game also sets
+`installdir`. These three values are all the game uses from the registry. Options 1 and 2 of the
+patcher write them when they are missing or different: `installdir` = the game folder, `sku` =
+`Europe`, and `language` = the current valid value, or `English`. `--no-registry` skips this.
+Option 3 changes the language. Writing elevates through UAC when needed.
 
 ## 5. Address map
 
