@@ -14,11 +14,21 @@ move smoothly at 60 fps again.
 ## How to use it
 
 1. Copy **`SegaRallyRevo-StutterFix.exe`** into the game folder, next to `SEGA Rally.exe`.
-2. Double-click it. It patches `SEGA Rally.exe` and `SEGA Rally_SSE1.exe`, and keeps a backup
-   of each one as `.orig`.
+2. Double-click it and pick an option:
+   ```
+   1) Install the stutter fix + skip the intro videos   (recommended)
+   2) Install the stutter fix, keep the intro videos
+   3) Choose the game language (writes the registry like "SEGA Rally.reg")
+   4) Restore the original files
+   ```
+   Options 1 and 2 patch `SEGA Rally.exe` and `SEGA Rally_SSE1.exe` and keep a backup of each
+   one as `.orig`. Option 3 writes the same registry keys as the `SEGA Rally.reg` file that comes
+   with the game (install folder, region, language). Windows will ask for administrator
+   permission for that one.
 3. Play as usual, with **VSync on** and a **60 Hz** (or 120 Hz) refresh rate.
 
-**To undo:** run the patcher again and answer `y`. It puts the originals back.
+**To undo or change your choice:** run the patcher again. Option 4 puts the originals back.
+If you used version 1.0.x, run option 1 or 2 again to update.
 
 > On Linux (Wine / Proton / Lutris), run the `.exe` with the same Wine prefix, or use the
 > Linux build: `./SegaRallyRevo-StutterFix-linux "/path/to/game folder/SEGA Rally.exe"`.
@@ -43,10 +53,10 @@ The patcher checks every file before touching it:
   with the hash (`SegaRallyRevo-StutterFix.exe --hash` prints it), so it can be tested and added.
 - **Anything else:** the patcher refuses and changes nothing.
 
-| File (no-CD v4.060, **not retail**) | SHA-256 before patching | SHA-256 after patching |
-|---|---|---|
-| `SEGA Rally.exe` (SSE2) | `ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7` | `f01976dd8a56bf902e1d18c11b4839de06b9df384d4eecc69cdc5a341ddcc553` |
-| `SEGA Rally_SSE1.exe` | `22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e` | `240b1219487f215ebda84df3d4813638488f1ee00909cbbca4765148cc89674f` |
+| File (no-CD v4.060, **not retail**) | SHA-256 before patching | after option 1 (fix + no intro) | after option 2 (fix only) |
+|---|---|---|---|
+| `SEGA Rally.exe` (SSE2) | `ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7` | `b97fe3a6e3545a0b0338263e1f5fd8c046426c0e0fad12317808e7000b482bd4` | `46c9417dccc312c4663f8fc21e26d5476ff3d8aed5adf27f77696320f07e1f2a` |
+| `SEGA Rally_SSE1.exe` | `22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e` | `458d5a67ba1d0f38796772939eedcf3ee62e563a556b6992144fe4e6f5328653` | `576ff4a19ece761f73e5b4f016716fbf7ff8f2f2ccedbddae0b2f448604954c1` |
 
 No game files are distributed here, only the patcher. The project does not provide, link to or
 endorse any cracked executable: the hashes only identify which files were tested.
@@ -71,16 +81,22 @@ The patch makes the game do **exactly one update per frame shown**.
 - **Use 60 Hz or 120 Hz.** At 75 or 144 Hz the game would run faster than intended: cap it at
   60 fps or switch the monitor to 60/120 Hz.
 - **VSync must be on**, which is the game's default.
-- Tested under Linux/Wine with DXVK. **Windows testing is in progress.**
+- **Skipping the intro** removes the SEGA/developer logos and the intro movie; the game goes
+  straight to the title screen. The attract demo still plays if you wait on the title screen.
+- Tested under Linux/Wine with DXVK. **Windows testing is in progress.** Version 1.0.x was
+  smooth on Windows with DXVK but still a bit uneven with the game's own Direct3D 9; version 1.1
+  raises the Windows timer resolution, which is the likely cause. Reports welcome.
 
 ## FAQ
 
 **Is it safe?** The patcher is open source (this repository, GPL-3.0) and built by
 [GitHub Actions](.github/workflows/release.yml) straight from this code. It only writes
-`SEGA Rally.exe`, `SEGA Rally_SSE1.exe` and their `.orig` backups.
+`SEGA Rally.exe`, `SEGA Rally_SSE1.exe` and their `.orig` backups, plus the game's own
+registry key (`HKLM\SOFTWARE\Sega\SEGA Rally`) if you choose option 3.
 
-**Does it change anything else?** No. It changes 6 bytes of code, adds 160 bytes of new code at
-the end of the program, and enlarges one size field in the exe header. Graphics, physics and
+**Does it change anything else?** No. It changes 6 bytes of code, adds 187 bytes of new code at
+the end of the program, and enlarges one size field in the exe header (plus 2 bytes if you
+skip the intro). Graphics, physics and
 everything else are untouched.
 
 **The game was still stuttering in the first race after loading.** Please tell us in an issue:

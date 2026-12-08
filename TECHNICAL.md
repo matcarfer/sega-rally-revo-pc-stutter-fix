@@ -160,10 +160,12 @@ There were three candidate designs:
 ### Framelock
 
 A 6-byte hook replaces `cmp edi,ebx; ja; jb` at the top of the clock thread's wait loop
-(`0x592C17`) with `jmp cave; nop`. The cave ([`tools/framelock.s`](tools/framelock.s), 160
+(`0x592C17`) with `jmp cave; nop`. The cave ([`tools/framelock.s`](tools/framelock.s), 187
 bytes) does this:
 
 ```
+once:
+  timeBeginPeriod(1)                  (1 ms Windows timer resolution, see below)
 loop:
   refresh the global µs clock (game function 0x5871E0)
   since_tick = now - last_tick
@@ -187,10 +189,37 @@ Notes:
 - **Physics is untouched.** Every step is still exactly 16 ms of game time. Nothing else in the
   game changes.
 - **The thread never resyncs:** the accumulators are set so it is never "behind".
+- **Timer resolution (added in 1.1).** The cave polls with `Sleep(1)` and needs to hit a point
+  8 ms into the frame. On Windows, `Sleep(1)` lasts up to ~15.6 ms unless the process raised the
+  timer resolution. Wine always runs at 1 ms, which is why this did not show up in the Linux
+  measurements. The game itself calls `timeBeginPeriod` from a single virtual method (vtable
+  `0x688960`, probably the video player) [hypothesis], so the cave calls `timeBeginPeriod(1)`
+  once itself (`winmm!timeBeginPeriod` is found in the import table). The first Windows report
+  of 1.0.x matched this: smooth with DXVK, a different, milder unevenness with native D3D9.
+  1.1 has not been confirmed on Windows yet.
 - **Cave placement.** The cave goes in the zero padding right after `.text`'s `VirtualSize`,
-  aligned to 256 bytes (`0x682800`). Its 12 bytes of state go in the zero-filled tail of the last
+  aligned to 256 bytes (`0x682800`). Its 16 bytes of state go in the zero-filled tail of the last
   page of `.data` (`0xB38F10`). The patcher grows `.text`'s `VirtualSize` to cover the cave, so
   the Windows loader is guaranteed to map it.
+
+### Optional: skip the intro
+
+The boot state (3) runs one function (`0x65C0F0`) that plays boot sequences 0, 2 and 4 through the
+sequence player `0x657110` (logos, then the intro movie), then returns 4 (next state). The
+option replaces the first `push 0` of those three calls (`0x65C142`, SSE1 `0x65E692`) with
+`jmp +0x2E`, which lands on `mov eax, 4`. The one-time initialisation before them still runs.
+It is located by a 53-byte signature that must match once. Measured under Wine: title screen
+6 s after launch, and the attract demo afterwards still at 99.7 % (SSE2) / 99.4 % (SSE1) one
+step per frame.
+
+### Registry settings
+
+The game reads `HKLM\SOFTWARE\SEGA\SEGA Rally` (32-bit view, `WOW6432Node` on 64-bit Windows):
+`language` at `0x57C980` (compared case-insensitively against `GERMAN`, `ITALIAN`, `FRENCH`,
+`SPANISH`, `RUSSIAN`, `POLISH`, `CZECH`; anything else is English) and `sku` at `0x666170`.
+The `SEGA Rally.reg` file shipped with the game also sets `installdir`. Option 3 of the patcher
+writes these three values (`sku` = `Europe`, `installdir` = the game folder), elevating through
+UAC when needed.
 
 ## 5. Address map
 
@@ -262,8 +291,8 @@ Policy:
 To add a build:
 1. Run `python3 tools/srpatch.py --analyze GAME.exe`.
 2. Test it in game (see [§7](#7-reproducing-the-measurements)).
-3. Add both hashes to `KNOWN` in [`patcher/src/main.rs`](patcher/src/main.rs) and
-   [`tools/srpatch.py`](tools/srpatch.py).
+3. Add the three hashes (original, fixed, fixed + no intro) to `KNOWN` in
+   [`patcher/src/engine.rs`](patcher/src/engine.rs) and [`tools/srpatch.py`](tools/srpatch.py).
 
 `tools/srpatch.py` is the readable reference implementation. It produces byte-identical
 output to the Rust patcher.
