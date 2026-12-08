@@ -193,6 +193,14 @@ ran at 54.8 steps/s.
   with 0 or 2** (the missing one is the read timing), 60.0 steps/s. SSE1: 2406 frames, 2407 ticks,
   every one requested. `REQSEQ == DONESEQ` throughout.
 - Simulation and rendering no longer overlap. That is no problem for a 2007 game.
+- **Restart and state changes [read]:** the caves run in every state (menus, loading, race,
+  pause). On a state change the game stops the clock thread with its own handshake (event
+  `[0xB2F0A8]`, infinite wait); the clock thread answers after at most 30 ms, hidden by the loading.
+  Nothing in the caves depends on the race, so a restart starts from the same state as the first
+  race. (The earlier patch was measured across pause → Restart under Wine: 99.9 % / 99.8 %.)
+- **Frame rate = game speed [read]:** below 60 fps the game slows down (no catch-up beyond the
+  30 ms watchdog), above 60 fps it speeds up. The 1.0–1.2 framelock had the same coupling, softened
+  by its 6 ms minimum.
 - **Speed:** one 16 ms step per rendered frame, so the game speed follows the frame rate: 96 % at
   60 Hz. It must run at 60 fps (VSync on, which in full screen means the `RefreshRate` of
   `config.ini`, 60 by default). Unlike framelock there is no 6 ms minimum, so 120 Hz would run at
@@ -372,6 +380,12 @@ For SSE1, set `SR_EXE="SEGA Rally_SSE1.exe"`. `tools/disasm.py` disassembles a r
    low settings. Is that a separate problem (asset streaming, shader creation; see the trace
    [`research/x32dbg/trace_v12_d3d_resources.txt`](research/x32dbg/trace_v12_d3d_resources.txt),
    never run), or did it disappear in this setup? Windows test reports welcome.
+   **Update (1.3, 2026-12-08) [measured]:** on Windows 11, native D3D9, RTX 3060, 2560×1440 at
+   high settings, the attract demo right after loading showed slow frames only in its first
+   0.4 s (end of loading), then a single 21 ms frame in 84 s. The stalls did not reproduce, and a
+   driven race looked smooth to the project owner. With lockstep a render stall makes the game
+   catch up by at most one step per 30 ms (the clock thread's watchdog) instead of one per 16 ms.
+
 2. **100 % speed.** That would need real interpolation in the renderer: render the state blended
    with alpha between the last two steps. A VRR display running at exactly 62.5 Hz would also
    work, but the tick would still have to be phase-locked.

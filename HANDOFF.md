@@ -15,6 +15,7 @@ thread requests one tick and waits for it before the state function runs.
 | Windows + DXVK, 1.2 | smooth **[user report]** |
 | Windows native D3D9, 1.2 | 91.4 % one-step frames, 8.6 % with 0 steps, 54.8 steps/s **[MEASURED, srprobe.py]** |
 | Windows native D3D9, **1.3 lockstep**, SSE2 | **100 %** (3612/3613), 60.0 steps/s **[MEASURED, srprobe.py]** |
+| Windows native D3D9, 1.3, driven race | "perfect" **[user report, 2026-12-08]** |
 | Windows native D3D9, 1.3 lockstep, SSE1 | every tick requested, ticks = frames **[MEASURED]** |
 | Linux / Wine + DXVK, 1.3 | not measured yet (should be the same by construction) |
 | Windows + DXVK, 1.3 | not measured yet |
@@ -27,7 +28,8 @@ capture): measure with `srprobe.py`, without the sampler.
 
 ## Open points
 
-- Confirm by eye in a driven race on Windows (native D3D9), and run once on Linux/Wine.
+- Run 1.3 once on Linux/Wine and on Windows + DXVK; AMD/Intel GPUs; LAN multiplayer.
+- Measure a pause → Restart with 1.3 (by design it behaves like the first race; see TECHNICAL §4).
 - High refresh rates: lockstep ticks on every frame, so 120 Hz runs at double speed. A variant
   could skip the request when less than ~12 ms passed since the last tick, but CLK is only
   refreshed by the clock thread, and back-to-back frames after a stall would then show 0 steps.

@@ -83,19 +83,51 @@ Direct3D 9, with DXVK, and under Wine/Proton.
 
 ![Hitch rate per configuration](docs/images/hitches.png)
 
-### Good to know
+### What you get
+
+- **No more micro-stutter:** every frame shows exactly one update. Measured on Windows with the
+  game's own Direct3D 9: 100 % of frames (unpatched: about 88 %; patch 1.2: 91 %). Confirmed by
+  eye in a driven race.
+- **No DXVK or other tools needed** on Windows (since 1.3). It also works with DXVK and on
+  Linux with Wine/Proton.
+- **Smaller jumps after a hitch:** if a frame comes late, the game catches up by at most one
+  update every 30 ms instead of one every 16 ms, so the jump after a hitch is about half as big.
+- **Optional intro skip:** the SEGA/developer logos and the intro movie go away; the game goes
+  straight to the title screen. The attract demo still plays if you wait there.
+- **Optional language setting** and the game's registry keys set for you (options 1–3).
+- **Safe and reversible:** the original files are kept as `.orig`, option 4 restores them, and the
+  patcher refuses any exe it does not recognise.
+
+### Trade-offs (read this)
 
 - **The game runs 4 % slower** (60 updates per second instead of 62.5), the same as the old
-  community "0.96 speed hack" workaround but without any external tool.
-- **The game speed follows the frame rate**, so it must run at 60 fps: keep **VSync on** and the
-  game's refresh rate at **60 Hz** (both are the defaults; in full screen the game switches the
-  monitor to the `RefreshRate` of its `config.ini`, normally 60, even on a 144 Hz screen). In a
-  window on a faster screen, cap it at 60 fps in the GPU driver.
-- **Skipping the intro** removes the SEGA/developer logos and the intro movie; the game goes
-  straight to the title screen. The attract demo still plays if you wait on the title screen.
-- **Windows: DXVK is no longer needed** (1.3). Measured with the game's own Direct3D 9: 100 % of
-  frames show exactly one update (1.2: 91 %). DXVK still works if you already use it.
-- On Linux (Wine/Proton with DXVK) it is smooth.
+  community "0.96 speed hack" workaround. Physics is unchanged: every update is still exactly
+  16 ms of game time, so lap times should stay comparable; a race just takes 4 % longer in real
+  time.
+- **The game speed follows the frame rate.** It must hold 60 fps:
+  - **If your PC drops below 60 fps, the game slows down** (45 fps = 75 % speed) instead of
+    skipping. On a PC that is just barely at 60 fps, lower the graphics settings.
+  - **Above 60 fps it runs faster** (120 fps = double speed). Keep **VSync on** and the game's
+    refresh rate at **60 Hz** (both are the defaults; in full screen the game switches the monitor
+    to the `RefreshRate` of its `config.ini`, normally 60, even on a 144 Hz screen). In a window,
+    or with G-Sync/FreeSync on a faster screen, cap it at 60 fps in the GPU driver.
+- **Updates and drawing no longer overlap**, so each frame needs a little more CPU time. That is
+  no problem on any PC from the last 15 years, but a very old CPU could fall below 60 fps.
+- **Loading screens:** when a frame takes longer than 30 ms the game still advances, but every
+  30 ms instead of every 16, so loading animations can run slower. A single long frame during
+  a race can show two updates at once (it coincides with a hitch that was there anyway).
+- **Antivirus:** the patcher is not code-signed and modifies an exe, so some antivirus programs
+  may flag it. It is built from this source by GitHub Actions; `SHA256SUMS` is in each release.
+
+### Not tested yet
+
+- **Multiplayer (LAN/online):** untested. Two PCs running at different speeds (one patched, one
+  not, or one below 60 fps) could get out of sync. Patch every PC and keep all at 60 fps.
+- **Other executables:** only the v4.060 executables listed above. Any other build is refused,
+  never broken.
+- **Other setups with 1.3:** measured on Windows 11 + NVIDIA (native D3D9). Linux/Wine, Windows +
+  DXVK, AMD/Intel GPUs, laptops and G-Sync/FreeSync should behave the same by design, but are not
+  measured yet. [Test reports](CONTRIBUTING.md) are welcome.
 
 ## FAQ
 
@@ -109,10 +141,18 @@ code at the end of the program, and enlarges one size field in the exe header (p
 skip the intro). Graphics, physics and
 everything else are untouched.
 
-**The game was still stuttering in the first race after loading.** Please tell us in an issue:
-an older report described extra CPU stalls in the first race only (see
-[TECHNICAL.md](TECHNICAL.md#open-questions)). That is a separate problem that this patch may
-not cover.
+**What about restarting a race?** It works the same before and after a restart: the patch runs
+in every game state, menus and loading included, and a restart only adds at most 30 ms to the
+state change, hidden by the loading. Measured under Wine with the earlier patch: 99.9 % before a
+pause → Restart, 99.8 % after.
+
+**The original game only got smooth after "Restart race". Is that still needed?** An older
+Windows report found extra CPU stalls (10–45 ms) in the first race after loading only, which went
+away after a restart. That is a separate problem from the 62.5 Hz stutter. In the 1.3 tests on
+Windows (high settings, 1440p) it did not show up: after the first half second of the race, one
+frame of 21 ms in 84 seconds. If you still see it, please open an issue (see
+[TECHNICAL.md](TECHNICAL.md#open-questions)). With the patch, such a stall would still show, but
+with about half the catch-up jump.
 
 ## Want the details?
 
