@@ -1,13 +1,13 @@
-# SEGA Rally Revo — Stutter Fix (PC)
+# SEGA Rally Revo PC — Stutter Fix
 
 **Removes the constant micro-stutter of SEGA Rally Revo on PC.** The car and the scenery
 move smoothly at 60 fps again.
 
 ![In-race screenshot](docs/images/race.jpg)
 
-### ⬇️ [Download the patcher (Windows, single small .exe)](https://github.com/matcarfer/sega-rally-revo-fix/releases/latest/download/SegaRallyRevo-StutterFix.exe)
+### ⬇️ [Download the patcher (Windows, single small .exe)](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/latest/download/SegaRallyRevo-StutterFix.exe)
 
-[Linux build](https://github.com/matcarfer/sega-rally-revo-fix/releases/latest/download/SegaRallyRevo-StutterFix-linux) · [All releases](https://github.com/matcarfer/sega-rally-revo-fix/releases)
+[Linux build](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/latest/download/SegaRallyRevo-StutterFix-linux) · [All releases](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases)
 
 ---
 
@@ -32,7 +32,7 @@ before touching it:
   the result is bit-for-bit identical to the version that was tested.
 - **Unknown file** (a different no-DVD exe, a DRM-free release, …): the patcher still analyses it.
   If it is compatible, the patcher says so and does **not** patch it unless you ask for it with
-  `--experimental`. Please [open an issue](https://github.com/matcarfer/sega-rally-revo-fix/issues)
+  `--experimental`. Please [open an issue](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/issues)
   with the hash (`SegaRallyRevo-StutterFix.exe --hash` prints it), so it can be tested and added.
 - **Anything else:** the patcher refuses and changes nothing.
 

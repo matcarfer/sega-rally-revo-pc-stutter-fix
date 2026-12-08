@@ -4,7 +4,7 @@ version = "1.0.0"
 edition = "2021"
 authors = ["matcarfer"]
 description = "SEGA Rally Revo (PC v4.060) stutter fix patcher"
-repository = "https://github.com/matcarfer/sega-rally-revo-fix"
+repository = "https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix"
 license = "GPL-3.0-or-later"
 
 [dependencies]

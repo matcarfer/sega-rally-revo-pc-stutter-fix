@@ -1,5 +1,5 @@
 //! SEGA Rally Revo (PC, v4.060) stutter fix — by matcarfer.
-//! https://github.com/matcarfer/sega-rally-revo-fix — GPL-3.0-or-later
+//! https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix — GPL-3.0-or-later
 //!
 //! Double-click it inside the game folder, or drag the game .exe files onto it.
 //! Patches "SEGA Rally.exe" and "SEGA Rally_SSE1.exe", keeping a backup "<name>.orig".
@@ -339,7 +339,7 @@ fn main() {
     let files: Vec<PathBuf> = args.iter().filter(|a| !a.starts_with("--")).map(PathBuf::from).collect();
 
     println!("SEGA Rally Revo - Stutter Fix v{VERSION}");
-    println!("by matcarfer - https://github.com/matcarfer/sega-rally-revo-fix");
+    println!("by matcarfer - https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix");
     println!();
 
     if flag("--help") || flag("-h") {
