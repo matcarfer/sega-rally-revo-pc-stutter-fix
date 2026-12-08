@@ -1,0 +1,61 @@
+name: patcher
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            bin: srr-stutter-fix.exe
+            out: SegaRallyRevo-StutterFix.exe
+          - os: ubuntu-latest
+            bin: srr-stutter-fix
+            out: SegaRallyRevo-StutterFix-linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        working-directory: patcher
+        run: cargo test --release
+      - name: Build
+        working-directory: patcher
+        run: cargo build --release
+      - name: Collect
+        run: |
+          cp "patcher/target/release/${{ matrix.bin }}" "${{ matrix.out }}"
+          ls -l "${{ matrix.out }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.out }}
+          path: ${{ matrix.out }}
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum SegaRallyRevo-StutterFix.exe SegaRallyRevo-StutterFix-linux > SHA256SUMS.txt
+          gh release create "${{ github.ref_name }}" \
+            SegaRallyRevo-StutterFix.exe SegaRallyRevo-StutterFix-linux SHA256SUMS.txt \
+            --repo "${{ github.repository }}" --title "Stutter Fix ${{ github.ref_name }}" \
+            --notes "Copy **SegaRallyRevo-StutterFix.exe** into the SEGA Rally Revo folder and double-click it. Run it again to undo. Details: README.md / TECHNICAL.md."

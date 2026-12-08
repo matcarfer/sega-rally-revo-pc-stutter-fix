@@ -1,0 +1,11 @@
+REGEDIT4
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\Sega\SEGA Rally]
+"installdir"="C:\\Games\\SegaRallyRevo\\"
+"sku"="Europe"
+"language"="English"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Sega\SEGA Rally]
+"installdir"="C:\\Games\\SegaRallyRevo\\"
+"sku"="Europe"
+"language"="English"

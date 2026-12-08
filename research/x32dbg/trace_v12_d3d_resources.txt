@@ -1,0 +1,103 @@
+// === Sega Rally Revo trace v12 (x32dbg): D3D9 resource creation during a race (NEVER RUN) ===
+// Use with the game stopped at the entry point (004AB977). No patches.
+// All breakpoints only log (break condition = 0, no fast resume). Call sites found by a noisy
+// vtable-offset pattern search: unverified.
+
+bpc
+
+bp 66a90a
+SetBreakpointCondition 66a90a, 0
+SetBreakpointLog 66a90a, "T us={u:[93d928]}"
+SetBreakpointFastResume 66a90a, 0
+
+bp 5905be
+SetBreakpointCondition 5905be, 0
+SetBreakpointLog 5905be, "S st={d:[7e4180]} n={u:[7e4188]}"
+SetBreakpointFastResume 5905be, 0
+
+bp 58c32d
+SetBreakpointCondition 58c32d, 0
+SetBreakpointLog 58c32d, "E us={u:[93d928]}"
+SetBreakpointFastResume 58c32d, 0
+
+bp 57d99a
+SetBreakpointCondition 57d99a, 0
+SetBreakpointLog 57d99a, "RES CreateTexture 57d99a us={u:[93d928]}"
+SetBreakpointFastResume 57d99a, 0
+
+bp 57da3a
+SetBreakpointCondition 57da3a, 0
+SetBreakpointLog 57da3a, "RES CreateTexture 57da3a us={u:[93d928]}"
+SetBreakpointFastResume 57da3a, 0
+
+bp 58b14b
+SetBreakpointCondition 58b14b, 0
+SetBreakpointLog 58b14b, "RES CreateTexture 58b14b us={u:[93d928]}"
+SetBreakpointFastResume 58b14b, 0
+
+bp 57e2bc
+SetBreakpointCondition 57e2bc, 0
+SetBreakpointLog 57e2bc, "RES CreateVertexBuffer 57e2bc us={u:[93d928]}"
+SetBreakpointFastResume 57e2bc, 0
+
+bp 57e2d0
+SetBreakpointCondition 57e2d0, 0
+SetBreakpointLog 57e2d0, "RES CreateVertexBuffer 57e2d0 us={u:[93d928]}"
+SetBreakpointFastResume 57e2d0, 0
+
+bp 58899c
+SetBreakpointCondition 58899c, 0
+SetBreakpointLog 58899c, "RES CreateVertexBuffer 58899c us={u:[93d928]}"
+SetBreakpointFastResume 58899c, 0
+
+bp 589680
+SetBreakpointCondition 589680, 0
+SetBreakpointLog 589680, "RES CreateVertexBuffer 589680 us={u:[93d928]}"
+SetBreakpointFastResume 589680, 0
+
+bp 57e222
+SetBreakpointCondition 57e222, 0
+SetBreakpointLog 57e222, "RES CreateIndexBuffer 57e222 us={u:[93d928]}"
+SetBreakpointFastResume 57e222, 0
+
+bp 57e234
+SetBreakpointCondition 57e234, 0
+SetBreakpointLog 57e234, "RES CreateIndexBuffer 57e234 us={u:[93d928]}"
+SetBreakpointFastResume 57e234, 0
+
+bp 58896c
+SetBreakpointCondition 58896c, 0
+SetBreakpointLog 58896c, "RES CreateIndexBuffer 58896c us={u:[93d928]}"
+SetBreakpointFastResume 58896c, 0
+
+bp 58ac92
+SetBreakpointCondition 58ac92, 0
+SetBreakpointLog 58ac92, "RES CreateVertexShader 58ac92 us={u:[93d928]}"
+SetBreakpointFastResume 58ac92, 0
+
+bp 58de99
+SetBreakpointCondition 58de99, 0
+SetBreakpointLog 58de99, "RES CreateVertexShader 58de99 us={u:[93d928]}"
+SetBreakpointFastResume 58de99, 0
+
+bp 58de30
+SetBreakpointCondition 58de30, 0
+SetBreakpointLog 58de30, "RES CreatePixelShader 58de30 us={u:[93d928]}"
+SetBreakpointFastResume 58de30, 0
+
+bp 58f4e2
+SetBreakpointCondition 58f4e2, 0
+SetBreakpointLog 58f4e2, "RES CreatePixelShader 58f4e2 us={u:[93d928]}"
+SetBreakpointFastResume 58f4e2, 0
+
+bp 58b93f
+SetBreakpointCondition 58b93f, 0
+SetBreakpointLog 58b93f, "RES CreateRenderTarget 58b93f us={u:[93d928]}"
+SetBreakpointFastResume 58b93f, 0
+
+bp 58b971
+SetBreakpointCondition 58b971, 0
+SetBreakpointLog 58b971, "RES CreateDepthStencil 58b971 us={u:[93d928]}"
+SetBreakpointFastResume 58b971, 0
+
+log "=== script v12 loaded ==="

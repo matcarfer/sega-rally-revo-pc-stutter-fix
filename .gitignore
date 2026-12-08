@@ -1,0 +1,11 @@
+# Never commit game files
+*.exe
+*.dll
+*.orig
+*.7z
+Sega Rally Revo/
+prefix/
+# Build / local
+patcher/target/
+__pycache__/
+*.wine.txt
