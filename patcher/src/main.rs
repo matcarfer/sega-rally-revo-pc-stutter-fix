@@ -24,16 +24,17 @@ use std::path::{Path, PathBuf};
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const EXE_NAMES: [&str; 2] = ["SEGA Rally.exe", "SEGA Rally_SSE1.exe"];
 
-/// (SHA-256 of the original file, description, SHA-256 after patching)
+/// (SHA-256 of the unpatched file, description, SHA-256 after patching).
+/// Both entries are third-party no-CD (cracked) v4.060 exes, NOT the original retail files (untested).
 const KNOWN: &[(&str, &str, &str)] = &[
     (
         "ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7",
-        "SEGA Rally.exe v4.060 (SSE2 build, no-CD)",
+        "SEGA Rally.exe v4.060 (SSE2 build, third-party no-CD exe)",
         "f01976dd8a56bf902e1d18c11b4839de06b9df384d4eecc69cdc5a341ddcc553",
     ),
     (
         "22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e",
-        "SEGA Rally_SSE1.exe v4.060 (SSE1 build, no-CD)",
+        "SEGA Rally_SSE1.exe v4.060 (SSE1 build, third-party no-CD exe)",
         "240b1219487f215ebda84df3d4813638488f1ee00909cbbca4765148cc89674f",
     ),
 ];

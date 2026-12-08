@@ -19,14 +19,15 @@ so a known exe is only reported as patched when the output is bit-identical to t
 import hashlib, os, re, shutil, struct, sys
 
 # ---------------------------------------------------------------------------------------------
-# Known executables (v4.060). Add new builds here (and in patcher/src/main.rs) after testing.
+# Known executables (v4.060). The two below are third-party no-CD (cracked) exes, NOT the original
+# retail files, which are untested. Add new builds here (and in patcher/src/main.rs) after testing.
 KNOWN = {
     # sha256 of original file: (description, sha256 after patching)
     'ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7':
-        ('SEGA Rally.exe v4.060 (SSE2 build, no-CD)',
+        ('SEGA Rally.exe v4.060 (SSE2 build, third-party no-CD exe)',
          'f01976dd8a56bf902e1d18c11b4839de06b9df384d4eecc69cdc5a341ddcc553'),
     '22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e':
-        ('SEGA Rally_SSE1.exe v4.060 (SSE1 build, no-CD)',
+        ('SEGA Rally_SSE1.exe v4.060 (SSE1 build, third-party no-CD exe)',
          '240b1219487f215ebda84df3d4813638488f1ee00909cbbca4765148cc89674f'),
 }
 

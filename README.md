@@ -25,23 +25,31 @@ move smoothly at 60 fps again.
 
 ## Which version of the game?
 
-You need **SEGA Rally Revo PC v4.060**, the last official update. The patcher checks every file
-before touching it:
+You need **SEGA Rally Revo PC v4.060**, the last official update.
+
+> **Important:** the executables used to develop and test this fix are **third-party no-CD
+> (cracked) v4.060 executables, not the original retail ones.** The original retail exe has not
+> been tested yet, and its hashes are not in the list below. If you own the original, please run
+> the patcher (it will not modify an unknown exe by default) and
+> [report the hash](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/issues) it prints.
+
+The patcher checks every file before touching it:
 
 - **Known file** (its SHA-256 is in the list below): the patcher applies the fix and checks that
   the result is bit-for-bit identical to the version that was tested.
-- **Unknown file** (a different no-DVD exe, a DRM-free release, …): the patcher still analyses it.
+- **Unknown file** (the original retail exe, another no-CD exe, a DRM-free release, …): the patcher still analyses it.
   If it is compatible, the patcher says so and does **not** patch it unless you ask for it with
   `--experimental`. Please [open an issue](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/issues)
   with the hash (`SegaRallyRevo-StutterFix.exe --hash` prints it), so it can be tested and added.
 - **Anything else:** the patcher refuses and changes nothing.
 
-| File | SHA-256 (original v4.060) | SHA-256 after patching |
+| File (no-CD v4.060, **not retail**) | SHA-256 before patching | SHA-256 after patching |
 |---|---|---|
 | `SEGA Rally.exe` (SSE2) | `ad84ecea6ac5e86e1f1a420f07595866429bba63e7c489b40661a8032ba391d7` | `f01976dd8a56bf902e1d18c11b4839de06b9df384d4eecc69cdc5a341ddcc553` |
 | `SEGA Rally_SSE1.exe` | `22655a54bad6932239ade58325703bd4b5a2020376737748026443fa5aadf76e` | `240b1219487f215ebda84df3d4813638488f1ee00909cbbca4765148cc89674f` |
 
-No game files are distributed here, only the patcher.
+No game files are distributed here, only the patcher. The project does not provide, link to or
+endorse any cracked executable: the hashes only identify which files were tested.
 
 ## What it fixes (the short version)
 

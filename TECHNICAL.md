@@ -2,7 +2,13 @@
 
 This document covers what was wrong, how it was found, how the fix works, and what is still
 open. All addresses are virtual addresses in `SEGA Rally.exe` v4.060 (PE32, image base
-`0x400000`, no ASLR) unless noted. The SSE1 build has the same code at other addresses
+`0x400000`, no ASLR) unless noted.
+
+**Executables analysed:** a third-party **no-CD (cracked) v4.060** `SEGA Rally.exe`
+(SHA-256 `ad84ecea…`) and `SEGA Rally_SSE1.exe` (`22655a54…`), not the original retail files.
+The original retail exe is likely protected by copy protection (DRM) and may have a different
+layout; it has not been tested. The patcher locates the code by signatures rather than fixed
+addresses for exactly this reason (see [§6](#6-supporting-other-executables)). The SSE1 build has the same code at other addresses
 (table in [§5](#5-address-map)).
 
 Labels used throughout:
