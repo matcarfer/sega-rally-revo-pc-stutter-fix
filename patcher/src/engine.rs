@@ -350,6 +350,58 @@ pub fn has_no_intro(d: &[u8]) -> bool {
     find_all(d, &intro_sig(true)).len() == 1
 }
 
+// ------------------------------------------------------------------------------------------------
+// Keyboard layout (optional). The game has no key redefinition: it copies a static table in .data,
+// "logical input -> DirectInput scan code" (0x3E7 = none), at start-up. See TECHNICAL.md.
+
+/// Start of the player 1 keyboard table as shipped. The KEY_SLOTS entries may hold any key.
+const KEY_TABLE: [u32; 42] = [
+    0x14, 0x20, 0x1E, 0x1F, 0x11, 0x48, 0x50, 0x4B, 0x4D, 0xC9, 0xD1, 0x19, 0x26, 0x18, 0x17, 0x1D,
+    0x2F, 0x49, 0x47, 0x52, 0x4E, 0x4F, 0x51, 0x9C, 0x3E7, 0x1E, 0x3E7, 0x2C, 0x3E7, 0x3E7, 0x3E7, 0x3E7,
+    0x39, 0x3E7, 0x3E7, 0x3E7, 0x3E7, 0x3E7, 0x33, 0x34, 0x1F, 0x2D,
+];
+/// Table entries of: camera, accelerate, brake, steer left, steer right, gear up, gear down.
+const KEY_SLOTS: [usize; 7] = [15, 25, 27, 38, 39, 40, 41];
+pub type Keys = [u32; 7];
+/// The game's own keys: left Ctrl, A, Z, comma, period, S, X.
+pub const KEYS_DEFAULT: Keys = [0x1D, 0x1E, 0x2C, 0x33, 0x34, 0x1F, 0x2D];
+/// C, Up, Down, Left, Right, A, Z (the handbrake stays on the space bar).
+pub const KEYS_ARROWS: Keys = [0x2E, 0xC8, 0xD0, 0xCB, 0xCD, 0x1E, 0x2C];
+
+pub fn keys_by_name(name: &str) -> Option<Keys> {
+    match name.to_ascii_lowercase().as_str() {
+        "default" => Some(KEYS_DEFAULT),
+        "arrows" => Some(KEYS_ARROWS),
+        _ => None,
+    }
+}
+
+fn find_keys(d: &[u8]) -> Option<usize> {
+    let mut sig: Vec<Option<u8>> = KEY_TABLE.iter().flat_map(|k| k.to_le_bytes()).map(Some).collect();
+    for s in KEY_SLOTS { sig[4 * s..4 * s + 4].fill(None); }
+    let hits = find_all(d, &sig);
+    if hits.len() == 1 { Some(hits[0]) } else { None }
+}
+
+/// The keyboard layout in the file, or None if the key table is not there exactly once.
+pub fn read_keys(d: &[u8]) -> Option<Keys> {
+    let o = find_keys(d)?;
+    let mut k = [0; 7];
+    for (k, s) in k.iter_mut().zip(KEY_SLOTS) { *k = rd32(d, o + 4 * s)?; }
+    Some(k)
+}
+
+/// A copy of the file with another keyboard layout (unchanged if it has no key table).
+pub fn with_keys(d: &[u8], keys: &Keys) -> Vec<u8> {
+    let mut out = d.to_vec();
+    if let Some(o) = find_keys(d) {
+        for (k, s) in keys.iter().zip(KEY_SLOTS) {
+            out[o + 4 * s..o + 4 * s + 4].copy_from_slice(&k.to_le_bytes());
+        }
+    }
+    out
+}
+
 /// The hook jumps to a cave byte-identical to the one we would build for this file.
 pub fn has_fix(d: &[u8]) -> bool {
     let mut sig = parse_sig(SIG_CLOCK);
@@ -399,6 +451,23 @@ mod tests {
         assert_eq!(built, tested);
         assert_eq!(hook_bytes(&a), [0xE9, 0x34, 0xFE, 0x0E, 0x00, 0x90]);
         assert_eq!(rhook_bytes(&a), [0xE9, 0x92, 0x25, 0x0F, 0x00, 0x90, 0x90]);
+    }
+
+    #[test]
+    fn keyboard_layouts() {
+        let mut d = vec![0x90u8; 64];
+        d.extend(KEY_TABLE.iter().flat_map(|k| k.to_le_bytes()));
+        d.extend([0x90u8; 64]);
+        assert_eq!(read_keys(&d), Some(KEYS_DEFAULT));
+        let arrows = with_keys(&d, &KEYS_ARROWS);
+        assert_eq!(read_keys(&arrows), Some(KEYS_ARROWS));
+        assert_eq!(arrows.iter().zip(&d).filter(|(a, b)| a != b).count(), 7);
+        assert_eq!(with_keys(&arrows, &KEYS_DEFAULT), d);
+        // no table, or an ambiguous one: hands off
+        assert_eq!(read_keys(&[0; 400]), None);
+        let twice = [d.clone(), d].concat();
+        assert_eq!(read_keys(&twice), None);
+        assert_eq!(with_keys(&twice, &KEYS_ARROWS), twice);
     }
 
     #[test]

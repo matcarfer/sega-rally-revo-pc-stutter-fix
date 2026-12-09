@@ -8,6 +8,7 @@ reference and the tool to support new executables.
   srpatch.py GAME.exe [...]            patch (known SHA-256 only)
   srpatch.py --experimental GAME.exe   also patch an unknown build if every signature matches
   srpatch.py --restore GAME.exe        copy GAME.exe.orig back
+  --keys arrows|default                 also set the keyboard layout (alone on a patched file)
   --keep-intro                          do not apply the optional "skip intro videos" patch
 
 How it works (see TECHNICAL.md): nothing is hard-coded per build. Byte signatures locate the
@@ -252,6 +253,36 @@ def apply_nointro(data):
     return bytes(out)
 
 
+# Optional keyboard layout: the game copies a static "logical input -> DirectInput scan code" table
+# (0x3E7 = none) at start-up and has no key redefinition. The KEY_SLOTS entries may hold any key.
+KEY_TABLE = [0x14, 0x20, 0x1E, 0x1F, 0x11, 0x48, 0x50, 0x4B, 0x4D, 0xC9, 0xD1, 0x19, 0x26, 0x18, 0x17, 0x1D,
+             0x2F, 0x49, 0x47, 0x52, 0x4E, 0x4F, 0x51, 0x9C, 0x3E7, 0x1E, 0x3E7, 0x2C, 0x3E7, 0x3E7, 0x3E7, 0x3E7,
+             0x39, 0x3E7, 0x3E7, 0x3E7, 0x3E7, 0x3E7, 0x33, 0x34, 0x1F, 0x2D]
+# camera, accelerate, brake, steer left, steer right, gear up, gear down
+KEY_SLOTS = [15, 25, 27, 38, 39, 40, 41]
+KEYS = {'default': [0x1D, 0x1E, 0x2C, 0x33, 0x34, 0x1F, 0x2D],   # left Ctrl, A, Z, comma, period, S, X
+        'arrows': [0x2E, 0xC8, 0xD0, 0xCB, 0xCD, 0x1E, 0x2C]}    # C, Up, Down, Left, Right, A, Z
+
+
+def find_keys(data):
+    rx = b''.join(b'....' if i in KEY_SLOTS else re.escape(struct.pack('<I', k)) for i, k in enumerate(KEY_TABLE))
+    hits = [m.start() for m in re.finditer(rx, data, re.S)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def read_keys(data):
+    o = find_keys(data)
+    return None if o is None else [struct.unpack_from('<I', data, o + 4 * s)[0] for s in KEY_SLOTS]
+
+
+def with_keys(data, keys):
+    o = find_keys(data)
+    out = bytearray(data)
+    if o is not None:
+        for s, k in zip(KEY_SLOTS, keys): struct.pack_into('<I', out, o + 4 * s, k)
+    return bytes(out)
+
+
 def is_patched(data):
     """True if data is a build we can analyse with our hook and cave already in place."""
     rx, _ = compile_sig(SIG_CLOCK.replace('3B FB 77 4B 72 0A', 'E9 ?? ?? ?? ?? 90', 1))
@@ -289,13 +320,22 @@ def sha256(b):
 
 def main():
     args = sys.argv[1:]
+    keys = None
+    if '--keys' in args:
+        i = args.index('--keys')
+        keys = KEYS.get(args[i + 1].lower()) if i + 1 < len(args) else None
+        if keys is None:
+            print('Unknown keyboard layout. Use: --keys arrows, or --keys default'); return 2
+        del args[i:i + 2]
     flags = {a for a in args if a.startswith('--')}
     files = [a for a in args if not a.startswith('--')]
     if not files:
         print(__doc__); return 1
     rc = 0
     for p in files:
-        data = open(p, 'rb').read()
+        raw = open(p, 'rb').read()
+        want = keys or read_keys(raw) or KEYS['default']
+        data = with_keys(raw, KEYS['default'])   # hashes and checks are for the game's own keys
         h = sha256(data)
         name = os.path.basename(p)
         if '--restore' in flags:
@@ -316,6 +356,8 @@ def main():
                 print(f'  compatible: NO ({e})')
             continue
         if is_patched(data):
+            if keys and read_keys(data):
+                open(p, 'wb').write(with_keys(data, keys)); print(f'{name}: keyboard layout set'); continue
             print(f'{name}: already patched'); continue
         try:
             a, text = analyze(data)
@@ -334,8 +376,8 @@ def main():
         if exp and sha256(out) != exp:
             print(f'{name}: internal error, result hash mismatch; not writing'); rc = 1; continue
         if not os.path.exists(p + '.orig'):
-            shutil.copy2(p, p + '.orig')
-        open(p, 'wb').write(out)
+            open(p + '.orig', 'wb').write(data)
+        open(p, 'wb').write(with_keys(out, want))
         print(f'{name}: patched{" + intro skipped" if nointro else ""} ({KNOWN[h][0] if h in KNOWN else "EXPERIMENTAL, unknown build"})')
     return rc
 

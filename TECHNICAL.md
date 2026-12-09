@@ -265,6 +265,25 @@ It is located by a 53-byte signature that must match once. Measured under Wine: 
 6 s after launch, and the attract demo afterwards still at 99.7 % (SSE2) / 99.4 % (SSE1) one
 step per frame.
 
+### Optional: keyboard layout
+
+**[read, then tested in game]** The game has no key redefinition. Its player 1 keyboard is a static
+table in `.data` with 89 dwords (SSE2: `0x721B10`), indexed by logical input, holding DirectInput
+scan codes (`0x3E7` = none). It is copied at start-up (`0x66B760`, `0x66BFC0`). Race inputs:
+
+| Index | Action | Default | `--keys arrows` |
+|---|---|---|---|
+| 15 | change camera | left Ctrl `1D` | C `2E` |
+| 25 | accelerate | A `1E` | Up `C8` |
+| 27 | brake / reverse | Z `2C` | Down `D0` |
+| 32 | handbrake | Space `39` | unchanged |
+| 38, 39 | steer left, right | `,` `33`, `.` `34` | Left `CB`, Right `CD` |
+| 40, 41 | gear up, down | S `1F`, X `2D` | A `1E`, Z `2C` |
+
+The menus use other entries (arrows at 45–51, Enter at 52), so the two do not collide. The table at
+`0x721C80` is a second layout, on the numeric keypad. The patcher finds the table by its contents
+and compares hashes on a copy that has the default keys.
+
 ### Registry settings
 
 The game reads `HKLM\SOFTWARE\SEGA\SEGA Rally` (32-bit view, `WOW6432Node` on 64-bit Windows):

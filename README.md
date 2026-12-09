@@ -26,6 +26,7 @@ One small .exe, no install, open source (GPL-3.0). Optional: skip the intro vide
    2) Install the stutter fix, keep the intro videos
    3) Change the game language (default: English)
    4) Restore the original files
+   5) Keyboard controls (original, or arrow keys)
    ```
    Options 1 and 2 patch `SEGA Rally.exe` and `SEGA Rally_SSE1.exe` and keep a backup of each
    one as `.orig`. They also set the game's registry keys, the same ones as the `SEGA Rally.reg`
@@ -33,6 +34,23 @@ One small .exe, no install, open source (GPL-3.0). Optional: skip the intro vide
    default, or the language already set). So no `.reg` file is needed. Option 3 changes the
    language. Windows asks for administrator permission the first time the registry is written.
 3. Play as usual, with **VSync on** and a **60 Hz** (or 120 Hz) refresh rate.
+
+### Keyboard controls (optional)
+
+The game cannot redefine its keys. Option 5 (or `--keys arrows` / `--keys default` on the command
+line) switches between two layouts. It works with or without the stutter fix and can be undone.
+Not in v1.3.1: it comes with the next release (or build the patcher from source).
+
+| Action | Original | Arrow keys |
+|---|---|---|
+| Accelerate / brake and reverse | A / Z | ↑ / ↓ |
+| Steer left / right | , / . | ← / → |
+| Handbrake | Space | Space |
+| Gear up / down (manual gearbox) | S / X | A / Z |
+| Change camera | left Ctrl | C |
+
+Menus are not affected. With the arrow layout the hash of the `.exe` is not one of those in the
+table below.
 
 **To undo or change your choice:** run the patcher again. Option 4 puts the originals back.
 If you used version 1.0.x, run option 1 or 2 again to update.

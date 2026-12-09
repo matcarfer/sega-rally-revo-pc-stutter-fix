@@ -27,6 +27,8 @@ cd ~/Games/SegaRallyRevo/"Sega Rally Revo" && /path/to/SegaRallyRevo-StutterFix-
 ~/Games/SegaRallyRevo/fullscreen.sh
 ```
 
+For arrow-key controls, add `--keys arrows` to the patcher command (after v1.3.1; see the README).
+
 `setup.sh` options (environment variables): `SRR_BASE` (install folder), `SRR_DXVK=auto|dxvk|sarek`
 and `SRR_RES=WxH` (default: the current resolution of the first monitor).
 

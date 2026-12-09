@@ -4,6 +4,7 @@
 //! Double-click it inside the game folder (or drag the game .exe files onto it) and pick an option:
 //!   1) stutter fix + skip the intro videos   2) stutter fix only
 //!   3) game language (default English)       4) restore the original files
+//!   5) keyboard controls (original keys, or arrow keys + C for the camera)
 //! Options 1 and 2 also write the game's registry keys (like "SEGA Rally.reg").
 //!
 //! The game runs all its logic on a clock thread that ticks every 16 ms (62.5 Hz) regardless of the
@@ -13,7 +14,7 @@
 //! See engine.rs (and tools/srpatch.py, the readable reference) for how the patch is built.
 //!
 //! Command line: srr-stutter-fix [--fix] [--keep-intro] [--no-registry] [--restore] [--language NAME]
-//!               [--experimental] [--hash] [--no-pause] [FILE.exe ...]
+//!               [--keys arrows|default] [--experimental] [--hash] [--no-pause] [FILE.exe ...]
 
 mod engine;
 mod registry;
@@ -42,25 +43,45 @@ fn is_unpatched(d: &[u8]) -> bool {
     engine::analyze(d, None).is_ok()
 }
 
+/// The file with the game's own keys (what hashes and "unmodified" checks must look at).
+fn default_keys(d: &[u8]) -> Vec<u8> {
+    engine::with_keys(d, &engine::KEYS_DEFAULT)
+}
+
 fn status(p: &Path) -> String {
     let Ok(d) = fs::read(p) else { return "cannot read".into() };
-    let h = sha256::hex(&d);
-    if let Some(k) = engine::known(&h) { return format!("original  [{}]", k.name); }
-    if engine::has_fix(&d) {
-        return if engine::has_no_intro(&d) { "FIXED + intro skipped".into() } else { "FIXED".into() };
+    match engine::read_keys(&d) {
+        Some(engine::KEYS_DEFAULT) | None => fix_status(p, &d),
+        Some(k) => format!("{} + {}", fix_status(p, &default_keys(&d)), keys_name(&k)),
     }
-    if is_unpatched(&d) { return "unknown build (looks compatible, untested)".into(); }
+}
+
+fn keys_name(k: &engine::Keys) -> &'static str {
+    match *k {
+        engine::KEYS_DEFAULT => "original keys",
+        engine::KEYS_ARROWS => "arrow keys",
+        _ => "custom keys",
+    }
+}
+
+fn fix_status(p: &Path, d: &[u8]) -> String {
+    let h = sha256::hex(d);
+    if let Some(k) = engine::known(&h) { return format!("original  [{}]", k.name); }
+    if engine::has_fix(d) {
+        return if engine::has_no_intro(d) { "FIXED + intro skipped".into() } else { "FIXED".into() };
+    }
+    if is_unpatched(d) { return "unknown build (looks compatible, untested)".into(); }
     if backup_path(p).exists() { return "patched by an older version (run option 1 or 2 to update)".into(); }
     "not compatible".into()
 }
 
 /// The unmodified bytes to patch: the file itself, or its .orig backup if the file is already
-/// patched (by this or an older version of the patcher).
+/// patched (by this or an older version of the patcher). Always with the game's own keys.
 fn source(p: &Path, name: &str) -> Result<Vec<u8>, String> {
-    let d = fs::read(p).map_err(|e| format!("{name}: cannot read ({e})"))?;
+    let d = default_keys(&fs::read(p).map_err(|e| format!("{name}: cannot read ({e})"))?);
     if engine::known(&sha256::hex(&d)).is_some() || is_unpatched(&d) { return Ok(d); }
     let bak = backup_path(p);
-    if let Ok(b) = fs::read(&bak) {
+    if let Ok(b) = fs::read(&bak).map(|b| default_keys(&b)) {
         if engine::known(&sha256::hex(&b)).is_some() || is_unpatched(&b) { return Ok(b); }
     }
     // not patchable: report why using the file itself
@@ -71,8 +92,10 @@ fn source(p: &Path, name: &str) -> Result<Vec<u8>, String> {
     })
 }
 
-fn fix(p: &Path, no_intro: bool, experimental: bool) -> Result<String, String> {
+/// `keys`: the keyboard layout to install, or None to keep the one the file has.
+fn fix(p: &Path, no_intro: bool, experimental: bool, keys: Option<engine::Keys>) -> Result<String, String> {
     let name = file_name(p);
+    let current = fs::read(p).ok().and_then(|d| engine::read_keys(&d));
     let d = source(p, &name)?;
     let hash = sha256::hex(&d);
     let k = engine::known(&hash);
@@ -98,22 +121,59 @@ fn fix(p: &Path, no_intro: bool, experimental: bool) -> Result<String, String> {
             return Err(format!("{name}: internal check failed (result hash mismatch), file NOT modified"));
         }
     }
+    // after the hash check, which is for the game's own keys
+    if let Some(k) = keys.or(current) {
+        match engine::read_keys(&out) {
+            Some(_) => {
+                out = engine::with_keys(&out, &k);
+                if k != engine::KEYS_DEFAULT { note += &format!(" + {}", keys_name(&k)); }
+            }
+            None => note += " (keys not changed: key table not found)",
+        }
+    }
     let bak = backup_path(p);
     if !bak.exists() {
         fs::write(&bak, &d).map_err(|e| format!("{name}: cannot write backup ({e})"))?;
     }
-    fs::write(p, &out).map_err(|e| {
-        format!("{name}: cannot write ({e}).\n        Close the game, or run as administrator if the game is in Program Files.")
-    })?;
+    write_game(p, &name, &out)?;
     let what = if intro { "FIXED + intro skipped" } else { "FIXED" };
     Ok(format!("{name}: {what}{note}  [{}]", k.map_or("EXPERIMENTAL - unknown build", |k| k.name)))
+}
+
+fn write_game(p: &Path, name: &str, d: &[u8]) -> Result<(), String> {
+    fs::write(p, d).map_err(|e| {
+        format!("{name}: cannot write ({e}).\n        Close the game, or run as administrator if the game is in Program Files.")
+    })
+}
+
+/// Change only the keyboard layout, with or without the stutter fix installed.
+fn set_keys(p: &Path, keys: engine::Keys, experimental: bool) -> Result<String, String> {
+    let name = file_name(p);
+    let d = fs::read(p).map_err(|e| format!("{name}: cannot read ({e})"))?;
+    let clean = default_keys(&d);
+    let original = engine::known(&sha256::hex(&clean)).is_some();
+    if !original && !engine::has_fix(&clean) && !(experimental && is_unpatched(&clean)) {
+        return Err(format!("{name}: not a known build, or patched by an older version (run option 1 or 2 first)."));
+    }
+    if engine::read_keys(&d).is_none() {
+        return Err(format!("{name}: key table not found, file NOT modified"));
+    }
+    let bak = backup_path(p);
+    if !bak.exists() && !engine::has_fix(&clean) {
+        fs::write(&bak, &clean).map_err(|e| format!("{name}: cannot write backup ({e})"))?;
+    }
+    write_game(p, &name, &engine::with_keys(&clean, &keys))?;
+    Ok(format!("{name}: {}", keys_name(&keys)))
 }
 
 fn restore(p: &Path) -> Result<String, String> {
     let name = file_name(p);
     let d = fs::read(p).map_err(|e| format!("{name}: cannot read ({e})"))?;
-    if engine::known(&sha256::hex(&d)).is_some() || is_unpatched(&d) {
-        return Ok(format!("{name}: not patched, nothing to restore"));
+    let clean = default_keys(&d);
+    if engine::known(&sha256::hex(&clean)).is_some() || is_unpatched(&clean) {
+        if clean == d { return Ok(format!("{name}: not patched, nothing to restore")); }
+        write_game(p, &name, &clean)?;
+        return Ok(format!("{name}: RESTORED (original keys)"));
     }
     let bak = backup_path(p);
     if !bak.exists() { return Err(format!("{name}: no {name}.orig backup, cannot restore")); }
@@ -190,6 +250,20 @@ fn pick_language() -> Option<&'static str> {
     registry::LANGUAGES.get(i.checked_sub(1)?).copied()
 }
 
+fn pick_keys() -> Option<engine::Keys> {
+    println!("  Keyboard controls:            1) original      2) arrow keys");
+    println!("    Accelerate / brake          A / Z            Up / Down");
+    println!("    Steer left / right          , / .            Left / Right");
+    println!("    Handbrake                   Space            Space");
+    println!("    Gear up / down              S / X            A / Z");
+    println!("    Change camera               left Ctrl        C");
+    match ask("  Choose 1 or 2 (0 = cancel): ").as_str() {
+        "1" => Some(engine::KEYS_DEFAULT),
+        "2" => Some(engine::KEYS_ARROWS),
+        _ => None,
+    }
+}
+
 fn banner() {
     println!("SEGA Rally Revo - Stutter Fix v{VERSION}");
     println!("by Matias Ferrero (matcarfer) - https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix");
@@ -223,14 +297,21 @@ fn main() {
     let language = value("--language");
     let dir_arg = value("--dir");
     let files: Vec<PathBuf> = args.iter().enumerate()
-        .filter(|(i, a)| !a.starts_with("--") && !(*i > 0 && matches!(args[i - 1].as_str(), "--language" | "--dir")))
+        .filter(|(i, a)| !a.starts_with("--") && !(*i > 0 && matches!(args[i - 1].as_str(), "--language" | "--dir" | "--keys")))
         .map(|(_, a)| PathBuf::from(a)).collect();
+
+    let keys = value("--keys").and_then(|k| engine::keys_by_name(&k));
 
     banner();
 
+    if flag("--keys") && keys.is_none() {
+        println!("Unknown keyboard layout. Use: --keys arrows, or --keys default");
+        std::process::exit(2);
+    }
     if flag("--help") || flag("-h") {
         println!("Usage: run it in the game folder and pick an option, or:");
-        println!("  srr-stutter-fix --fix [--keep-intro] [--no-registry] [--experimental] [FILE.exe ...]");
+        println!("  srr-stutter-fix --fix [--keep-intro] [--keys arrows|default] [--no-registry] [--experimental] [FILE.exe ...]");
+        println!("  srr-stutter-fix --keys arrows|default [FILE.exe ...]");
         println!("  srr-stutter-fix --restore [FILE.exe ...]");
         println!("  srr-stutter-fix --language English|French|German|Italian|Spanish|Russian|Polish|Czech [--dir GAMEDIR]");
         println!("  srr-stutter-fix --hash [FILE.exe ...]");
@@ -263,13 +344,15 @@ fn main() {
         failed = true;
     } else if flag("--fix") {
         let keep = flag("--keep-intro");
-        let mut r: Vec<_> = targets.iter().map(|p| fix(p, !keep, experimental)).collect();
+        let mut r: Vec<_> = targets.iter().map(|p| fix(p, !keep, experimental, keys)).collect();
         if r.iter().all(|x| x.is_ok()) && !flag("--no-registry") {
             r.extend(ensure_registry(&game_dir(&targets)));
         }
         failed = print_results(r);
     } else if flag("--restore") {
         failed = print_results(targets.iter().map(|p| restore(p)).collect());
+    } else if let Some(k) = keys {
+        failed = print_results(targets.iter().map(|p| set_keys(p, k, experimental)).collect());
     } else {
         // interactive menu
         loop {
@@ -283,6 +366,7 @@ fn main() {
             println!("  2) Install the stutter fix, keep the intro videos");
             println!("  3) Change the game language (default: English)");
             println!("  4) Restore the original files");
+            println!("  5) Keyboard controls (original, or arrow keys)");
             println!("  0) Exit");
             println!();
             println!("  Options 1 and 2 also set the game's registry keys, like \"SEGA Rally.reg\"");
@@ -294,7 +378,7 @@ fn main() {
             banner();
             match choice.as_str() {
                 "1" | "2" => {
-                    let mut r: Vec<_> = targets.iter().map(|p| fix(p, choice == "1", experimental)).collect();
+                    let mut r: Vec<_> = targets.iter().map(|p| fix(p, choice == "1", experimental, None)).collect();
                     if r.iter().all(|x| x.is_ok()) {
                         r.extend(ensure_registry(&game_dir(&targets)));
                     }
@@ -311,6 +395,13 @@ fn main() {
                     }
                 }
                 "4" => failed = print_results(targets.iter().map(|p| restore(p)).collect()),
+                "5" => {
+                    if let Some(k) = pick_keys() {
+                        failed = print_results(targets.iter().map(|p| set_keys(p, k, experimental)).collect());
+                    } else {
+                        println!("  Nothing changed.");
+                    }
+                }
                 _ => { println!("  Unknown option \"{choice}\"."); }
             }
             println!();

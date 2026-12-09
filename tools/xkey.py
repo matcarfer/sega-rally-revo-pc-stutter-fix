@@ -4,7 +4,7 @@
 Use this instead of wtype: wtype uploads its own keymap and Wine then reads the wrong keys
 (e.g. Enter arrives as Escape, which opens "Are you sure you want to quit?").
   xkey.py Return [ms]      press and release (hold 200 ms by default)
-  xkey.py down a           hold a key (game controls: a = throttle, z = brake, arrows = steer)
+  xkey.py down a           hold a key (original game controls: a = throttle, z = brake, arrows = steer)
   xkey.py up a             release it
 """
 import ctypes, sys, time, os
