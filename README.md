@@ -5,7 +5,7 @@
 <h2 align="center"><a href="https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/releases/download/v1.4.0/SegaRallyRevo-StutterFix-v1.4.0.exe">⬇ Download the patcher v1.4.0 (Windows)</a></h2>
 
 <p align="center">
-  <a href="https://cafecito.app/matcarfer">☕ Cafecito</a> · <a href="https://www.matecito.co/matcarfer">🧉 Matecito</a> · <a href="https://link.mercadopago.com.ar/matcarfer">💙 Mercado Pago</a> · <a href="https://ko-fi.com/matcarfer">☕ Ko-fi</a> · <a href="https://www.patreon.com/matcarfer">❤ Patreon</a> · <a href="https://github.com/sponsors/matcarfer">💖 GitHub Sponsors</a><br><br>
+  <a href="https://cafecito.app/matcarfer">☕ Cafecito</a> · <a href="https://link.mercadopago.com.ar/matcarfer">💙 Mercado Pago</a> · <a href="https://ko-fi.com/matcarfer">☕ Ko-fi</a> · <a href="https://www.patreon.com/matcarfer">❤ Patreon</a> · <a href="https://github.com/sponsors/matcarfer">💖 GitHub Sponsors</a><br><br>
 <b>Removes the constant micro-stutter of SEGA Rally Revo on PC.</b> The car and the scenery move smoothly at 60 fps again.<br>
 One small .exe, no install, open source (GPL-3.0). Optional: skip the intro videos, choose the game language.
 </p>
@@ -186,7 +186,7 @@ current state of the work for whoever picks it up.
 Free and made in spare time. If it fixed your game, a coffee helps keep it going:
 
 <p align="center">
-  <a href="https://cafecito.app/matcarfer">☕ Cafecito</a> · <a href="https://www.matecito.co/matcarfer">🧉 Matecito</a> · <a href="https://link.mercadopago.com.ar/matcarfer">💙 Mercado Pago</a> · <a href="https://ko-fi.com/matcarfer">☕ Ko-fi</a> · <a href="https://www.patreon.com/matcarfer">❤ Patreon</a> · <a href="https://github.com/sponsors/matcarfer">💖 GitHub Sponsors</a>
+  <a href="https://cafecito.app/matcarfer">☕ Cafecito</a> · <a href="https://link.mercadopago.com.ar/matcarfer">💙 Mercado Pago</a> · <a href="https://ko-fi.com/matcarfer">☕ Ko-fi</a> · <a href="https://www.patreon.com/matcarfer">❤ Patreon</a> · <a href="https://github.com/sponsors/matcarfer">💖 GitHub Sponsors</a>
 </p>
 
 Bug reports and test results are just as welcome: [open an issue](https://github.com/matcarfer/sega-rally-revo-pc-stutter-fix/issues) (see [CONTRIBUTING.md](CONTRIBUTING.md)).
