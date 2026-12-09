@@ -20,14 +20,14 @@ patcher's intro skip (or pressing Enter at the black intro screen).
 #    or from an archive (.7z, .zip) that contains it
 linux/setup.sh "/path/to/Sega Rally Revo.7z"
 # 2. the stutter fix (also skips the intro)
-cd ~/Games/SegaRallyRevo/"Sega Rally Revo" && /path/to/SegaRallyRevo-StutterFix-v1.3.1-linux --fix "SEGA Rally.exe" "SEGA Rally_SSE1.exe"
+cd ~/Games/SegaRallyRevo/"Sega Rally Revo" && /path/to/SegaRallyRevo-StutterFix-v1.4.0-linux --fix "SEGA Rally.exe" "SEGA Rally_SSE1.exe"
 # 3. play, in a window
 ~/Games/SegaRallyRevo/run.sh
 #    or in fullscreen (Hyprland, see "Fullscreen")
 ~/Games/SegaRallyRevo/fullscreen.sh
 ```
 
-For arrow-key controls, add `--keys arrows` to the patcher command (after v1.3.1; see the README).
+For arrow-key controls, add `--keys arrows` to the patcher command (see the README).
 
 `setup.sh` options (environment variables): `SRR_BASE` (install folder), `SRR_DXVK=auto|dxvk|sarek`
 and `SRR_RES=WxH` (default: the current resolution of the first monitor).
