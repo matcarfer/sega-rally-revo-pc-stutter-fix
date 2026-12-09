@@ -39,8 +39,8 @@ If you used version 1.0.x, run option 1 or 2 again to update.
 
 > On Linux (Wine / Proton / Lutris), run the `.exe` with the same Wine prefix, or use the
 > Linux build: `./SegaRallyRevo-StutterFix-v1.3.0-linux "/path/to/game folder/SEGA Rally.exe"`.
-> A ready-made Wine setup (DXVK, or DXVK-Sarek on GPUs without Vulkan 1.3) is in
-> [docs/linux.md](docs/linux.md).
+> A ready-made Wine setup (DXVK, or DXVK-Sarek on GPUs without Vulkan 1.3; a resolution that
+> holds 60 fps; window or fullscreen) is in [docs/linux.md](docs/linux.md).
 
 ## Which version of the game?
 
@@ -108,7 +108,7 @@ Direct3D 9, with DXVK, and under Wine/Proton.
   time.
 - **The game speed follows the frame rate.** It must hold 60 fps:
   - **If your PC drops below 60 fps, the game slows down** (45 fps = 75 % speed) instead of
-    skipping. On a PC that is just barely at 60 fps, lower the graphics settings.
+    skipping. On a PC that is just barely at 60 fps, lower the graphics settings or the resolution.
   - **Above 60 fps it runs faster** (120 fps = double speed). Keep **VSync on** and the game's
     refresh rate at **60 Hz** (both are the defaults; in full screen the game switches the monitor
     to the `RefreshRate` of its `config.ini`, normally 60, even on a 144 Hz screen). In a window,
@@ -128,7 +128,7 @@ Direct3D 9, with DXVK, and under Wine/Proton.
 - **Other executables:** only the v4.060 executables listed above. Any other build is refused,
   never broken.
 - **Other setups with 1.3:** measured on Windows 11 + NVIDIA (native D3D9) and on Linux/Wine with
-  an Intel HD 4400 laptop (DXVK-Sarek, 99.7 % one-step frames). Windows + DXVK, AMD GPUs and
+  an Intel Haswell iGPU (DXVK-Sarek, 99.7 % one-step frames). Windows + DXVK, AMD GPUs and
   G-Sync/FreeSync should behave the same by design, but are not measured yet.
   [Test reports](CONTRIBUTING.md) are welcome.
 

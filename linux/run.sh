@@ -1,5 +1,6 @@
 #!/bin/bash
-# SEGA Rally Revo in a 1920x1080 window (Wine virtual desktop via registry, X11 driver, DXVK).
+# SEGA Rally Revo in a window at the resolution setup.sh chose (Wine virtual desktop via the registry,
+# X11 driver, DXVK). For fullscreen on Hyprland, use fullscreen.sh.
 # Usage: ./run.sh ["SEGA Rally.exe" | "SEGA Rally_SSE1.exe"]
 BASE="${SRR_BASE:-$HOME/Games/SegaRallyRevo}"
 export WINEPREFIX="$BASE/prefix"

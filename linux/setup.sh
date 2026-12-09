@@ -95,9 +95,13 @@ mkdir -p "$CFG"
 sed -e "s/^HorizontalResolution=.*/HorizontalResolution=$W/" -e "s/^VerticalResolution=.*/VerticalResolution=$H/" \
     -e 's/\r*$/\r/' "$HERE/config.ini" > "$CFG/config.ini"
 [ -f "$GAME/dxvk.conf" ] || cp "$HERE/dxvk.conf" "$GAME/dxvk.conf"
-cp "$HERE/run.sh" "$HERE/shot.sh" "$BASE/"; chmod +x "$BASE"/*.sh
+cp "$HERE/run.sh" "$HERE/fullscreen.sh" "$HERE/shot.sh" "$BASE/"; chmod +x "$BASE"/*.sh
 
 echo
 echo "Done: $DXVK, ${W}x${H}, every quality setting at 0 (Low)."
 echo "Run $BASE/run.sh. Without the patcher's intro skip, press Enter at the black screen."
-echo "Hyprland: see linux/hyprland-rule.lua (window size = ${W}x${H} divided by your scale)."
+echo "If the game does not hold 60 fps (DXVK_HUD=fps,frametimes $BASE/run.sh), run setup.sh again"
+echo "with a lower SRR_RES, e.g. SRR_RES=1280x720: with the stutter fix the game speed follows the fps."
+echo "Hyprland: add this rule to your config. Fullscreen: $BASE/fullscreen.sh. In a window at a"
+echo "monitor scale other than 1, divide the size by the scale (see linux/hyprland-rule.lua)."
+echo "  o.window({ class = \"^explorer\\\\.exe\$\", title = \"^Wine Desktop\$\" }, { float = true, center = true, size = { $W, $H } })"
