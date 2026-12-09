@@ -46,3 +46,11 @@ real per-frame result comes from `tools/srprobe.py`:
 |---|---|---|
 | `raw/windows_native_v1.2_demo` | v1.2 (framelock), native D3D9 | 91.4 % (8.6 % with 0 steps) |
 | `raw/windows_native_v1.3_lockstep_demo` | 1.3 lockstep, native D3D9 | **100 %** (3612/3613) |
+
+Linux, Intel HD 4400 (Haswell, DXVK-Sarek 1.14.1), 1024×576, Low, VSync on, attract demo,
+2026-12-09 (histogram read with `srctl.py dump`, no CSV):
+
+| Build | srprobe.py result (one-step frames) |
+|---|---|
+| v1.2 (framelock) | 99.9 % (3576/3580) |
+| 1.3 lockstep | **99.7 %** (2391/2399), 60.0 fps |

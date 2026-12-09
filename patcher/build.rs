@@ -7,7 +7,7 @@ fn main() {
         res.set_icon("icon.ico")
             .set("ProductName", "SEGA Rally Revo Stutter Fix")
             .set("FileDescription", "SEGA Rally Revo (PC v4.060) stutter fix patcher")
-            .set("CompanyName", "matcarfer")
+            .set("CompanyName", "Matías Ferrero (matcarfer)")
             .set("LegalCopyright", "matcarfer - GPL-3.0-or-later")
             .set("OriginalFilename", "SegaRallyRevo-StutterFix.exe");
         res.compile().expect("failed to embed the Windows resources");

@@ -17,7 +17,8 @@ thread requests one tick and waits for it before the state function runs.
 | Windows native D3D9, **1.3 lockstep**, SSE2 | **100 %** (3612/3613), 60.0 steps/s **[MEASURED, srprobe.py]** |
 | Windows native D3D9, 1.3, driven race | "perfect" **[user report, 2026-12-08]** |
 | Windows native D3D9, 1.3 lockstep, SSE1 | every tick requested, ticks = frames **[MEASURED]** |
-| Linux / Wine + DXVK, 1.3 | not measured yet (should be the same by construction) |
+| Linux / Wine + DXVK-Sarek, **1.3**, Intel HD 4400, 1024×576 | **99.7 %** (2391/2399), 60.0 steps/s **[MEASURED, srprobe.py read via srctl.py, 2026-12-09]** |
+| Linux / Wine + DXVK-Sarek, 1.2, same setup | 99.9 % (3576/3580) **[MEASURED, srprobe.py]** |
 | Windows + DXVK, 1.3 | not measured yet |
 
 Why 1.2 failed natively (H2/H3 of the old handoff, now **[MEASURED]**): the frame counter
@@ -28,7 +29,10 @@ capture): measure with `srprobe.py`, without the sampler.
 
 ## Open points
 
-- Run 1.3 once on Linux/Wine and on Windows + DXVK; AMD/Intel GPUs; LAN multiplayer.
+- Run 1.3 on Windows + DXVK; AMD GPUs; LAN multiplayer. (Linux/Wine: done, see the table.)
+- Under Wine, `srctl.py` + `sranalyze.py` show 1.3 as ~56–62 % one-step frames: that is the known
+  aliasing of the frame-counter method (TECHNICAL.md §4), not a fault. Measure 1.3 with
+  `srprobe.py` (docs/linux.md, "Measuring the fix under Linux").
 - Measure a pause → Restart with 1.3 (by design it behaves like the first race; see TECHNICAL §4).
 - High refresh rates: lockstep ticks on every frame, so 120 Hz runs at double speed. A variant
   could skip the request when less than ~12 ms passed since the last tick, but CLK is only

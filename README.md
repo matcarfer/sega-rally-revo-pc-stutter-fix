@@ -39,6 +39,8 @@ If you used version 1.0.x, run option 1 or 2 again to update.
 
 > On Linux (Wine / Proton / Lutris), run the `.exe` with the same Wine prefix, or use the
 > Linux build: `./SegaRallyRevo-StutterFix-v1.3.0-linux "/path/to/game folder/SEGA Rally.exe"`.
+> A ready-made Wine setup (DXVK, or DXVK-Sarek on GPUs without Vulkan 1.3) is in
+> [docs/linux.md](docs/linux.md).
 
 ## Which version of the game?
 
@@ -125,9 +127,10 @@ Direct3D 9, with DXVK, and under Wine/Proton.
   not, or one below 60 fps) could get out of sync. Patch every PC and keep all at 60 fps.
 - **Other executables:** only the v4.060 executables listed above. Any other build is refused,
   never broken.
-- **Other setups with 1.3:** measured on Windows 11 + NVIDIA (native D3D9). Linux/Wine, Windows +
-  DXVK, AMD/Intel GPUs, laptops and G-Sync/FreeSync should behave the same by design, but are not
-  measured yet. [Test reports](CONTRIBUTING.md) are welcome.
+- **Other setups with 1.3:** measured on Windows 11 + NVIDIA (native D3D9) and on Linux/Wine with
+  an Intel HD 4400 laptop (DXVK-Sarek, 99.7 % one-step frames). Windows + DXVK, AMD GPUs and
+  G-Sync/FreeSync should behave the same by design, but are not measured yet.
+  [Test reports](CONTRIBUTING.md) are welcome.
 
 ## FAQ
 
@@ -173,6 +176,6 @@ Bug reports and test results are just as welcome: [open an issue](https://github
 
 ## Credits & license
 
-Made by **[matcarfer](https://github.com/matcarfer)**, with AI-assisted reverse engineering.
-Licensed under the [GNU GPL v3.0](LICENSE) (the icon too: original artwork, drawn by [`docs/icon/make_icon.py`](docs/icon/make_icon.py)). SEGA Rally is a trademark of SEGA. This project is not
+Made by **Matías Ferrero ([matcarfer](https://github.com/matcarfer))**, with AI-assisted reverse engineering.
+Licensed under the [GNU GPL v3.0](LICENSE.en) ([resumen en español](LICENSE)) (the icon too: original artwork, drawn by [`docs/icon/make_icon.py`](docs/icon/make_icon.py)). SEGA Rally is a trademark of SEGA. This project is not
 affiliated with SEGA.
